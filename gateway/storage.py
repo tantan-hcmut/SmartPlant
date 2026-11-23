@@ -177,14 +177,23 @@ class Storage:
                 (node, ts, kind, json.dumps(value, ensure_ascii=False), target),
             )
 
-    def operations(self, start, end, node=None, kind=None):
+    def last_ota(self, node):
+        with self.lock:
+            row = self.db.execute(
+                """SELECT ts,value FROM operation_events WHERE node=? AND kind='ota'
+                   ORDER BY ts DESC,id DESC LIMIT 1""", (node,)
+            ).fetchone()
+        return (row["ts"], json.loads(row["value"])) if row else (0, None)
+
+    def operations(self, start, end, node=None, kind=None, *, limit=500, offset=0):
         with self.lock:
             filter_node = "AND node=?" if node else ""
             filter_kind = "AND kind=?" if kind else ""
             args = [start, end, *(value for value in (node, kind) if value)]
             rows = self.db.execute(
                 f"""SELECT node,ts,kind,value FROM operation_events
-                    WHERE ts>? AND ts<=? {filter_node} {filter_kind} ORDER BY ts DESC,id DESC LIMIT 500""", args,
+                    WHERE ts>? AND ts<=? {filter_node} {filter_kind} ORDER BY ts DESC,id DESC LIMIT ? OFFSET ?""",
+                (*args, limit, offset),
             )
             return [dict(row) | {"value": json.loads(row["value"])} for row in rows]
 
@@ -218,6 +227,16 @@ class Storage:
                     (node, start, end),
                 )
             ]
+
+    def chart_readings(self, node, start, end, bucket):
+        with self.lock:
+            return [dict(row) for row in self.db.execute(
+                """SELECT MIN(ts) AS ts, AVG(temperature) AS temperature, AVG(humidity) AS humidity,
+                          AVG(soil) AS soil, AVG(forecast) AS forecast
+                   FROM samples WHERE node=? AND ts>? AND ts<=?
+                   GROUP BY (ts - ?) / ? ORDER BY MIN(ts)""",
+                (node, start, end, start, bucket),
+            )]
 
     def latest_samples(self):
         with self.lock:
