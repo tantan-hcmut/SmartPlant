@@ -1,0 +1,110 @@
+{
+  "schema_version": 2,
+  "model_version": "soil_forecast_v5",
+  "model_type": "HuberRegressor",
+  "model_sha256": "b28fdbcc9ad58f17e23e3538ba777cf1d90e150dadcd8af40565c5962a49d86e",
+  "dataset": [
+    {
+      "file": "agc4_timeseries.zip",
+      "source": "https://doi.org/10.4121/fa102772-32db-4b30-bace-12f2016722ce.v1",
+      "download_url": "https://data.4tu.nl/file/fa102772-32db-4b30-bace-12f2016722ce/14a4a8cd-e081-4dbd-94e3-cd7b332ce120",
+      "sha256": "19bfddf994ffeeb6eff8c20da14af8ae09956d23d7c6d85d7e5aa017cff3f7b1"
+    }
+  ],
+  "features": [
+    "soil_trend_from_30min_pp",
+    "soil_trend_from_90min_pp",
+    "recent_reading_correction_pp"
+  ],
+  "step_minutes": 10,
+  "lookback_minutes": [
+    30,
+    90,
+    40
+  ],
+  "feature_weights_oldest_first": {
+    "soil_trend_from_30min_pp": [
+      -1.7999999999999998,
+      -0.6000000000000001,
+      0.6000000000000001,
+      1.7999999999999998
+    ],
+    "soil_trend_from_90min_pp": [
+      -0.32727272727272727,
+      -0.2545454545454546,
+      -0.18181818181818182,
+      -0.10909090909090909,
+      -0.03636363636363636,
+      0.03636363636363636,
+      0.10909090909090909,
+      0.18181818181818182,
+      0.2545454545454546,
+      0.32727272727272727
+    ],
+    "recent_reading_correction_pp": [
+      -0.2,
+      0.0,
+      0.2,
+      0.4,
+      -0.3999999999999999
+    ]
+  },
+  "trend_method": "least_squares_projection_to_60_minutes",
+  "quiet_history_minutes": 120,
+  "soak_minutes": 30,
+  "horizon_minutes": 60,
+  "target": "delta_60_pp",
+  "forecast_field": "soil_forecast_pct",
+  "weight_quantization": "per_tensor",
+  "calibration_tail_probability": 0.005,
+  "fit_prior": [
+    0.25,
+    0.75,
+    0.75,
+    0.0
+  ],
+  "fit_prior_penalty_per_sample": 0.5,
+  "supported_feature_ranges_pp": {
+    "soil_trend_from_30min_pp": {
+      "min": -25.639772415161133,
+      "max": 34.788333892822266
+    },
+    "soil_trend_from_90min_pp": {
+      "min": -26.39470100402832,
+      "max": 21.25006866455078
+    },
+    "recent_reading_correction_pp": {
+      "min": -3.0693068504333496,
+      "max": 3.145723819732666
+    }
+  },
+  "input_quantization": {
+    "dtype": "int8",
+    "scale": 0.23995181918144226,
+    "zero_point": -18,
+    "real_min": -26.39470010995865,
+    "real_max": 34.79301378130913
+  },
+  "output_quantization": {
+    "dtype": "int8",
+    "scale": 0.10956133902072906,
+    "zero_point": 17,
+    "real_min": -15.886394158005714,
+    "real_max": 12.051747292280197
+  },
+  "warning": {
+    "dry_threshold_pct": 35.0,
+    "near_dry_max_pct": 45.0,
+    "margin_fraction_of_predicted_drop": 0.35,
+    "bench_quality_passed": true
+  },
+  "tensorflow_version": "2.21.0",
+  "reference_vector": {
+    "features": [
+      -6.315789699554443,
+      -4.366028785705566,
+      -0.5263158082962036
+    ],
+    "int8_prediction_pp": -3.0677175521850586
+  }
+}
