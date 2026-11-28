@@ -1,0 +1,368 @@
+{
+  "source_rows": 30816,
+  "source_status_counts": {
+    "OK": 30792,
+    "DHT22_TIMEOUT": 8,
+    "WIFI_RETRY": 6,
+    "RECALIBRATION_CHECK": 6,
+    "MAINTENANCE": 4
+  },
+  "valid_pairs": 15370,
+  "split": {
+    "train": {
+      "rows": 10759,
+      "first_timestamp": "2026-06-01T00:20:00",
+      "last_timestamp": "2026-08-14T20:40:00"
+    },
+    "validation": {
+      "rows": 2303,
+      "first_timestamp": "2026-08-14T21:10:00",
+      "last_timestamp": "2026-08-30T22:50:00"
+    },
+    "test": {
+      "rows": 2304,
+      "first_timestamp": "2026-08-30T23:20:00",
+      "last_timestamp": "2026-09-15T23:50:00"
+    }
+  },
+  "threshold": 36.65821835758441,
+  "train_feature_ranges": {
+    "delta_temp_c": {
+      "min": -1.2000000000000028,
+      "max": 0.8000000000000007
+    },
+    "delta_air_rh_pct": {
+      "min": -2.9499999999999886,
+      "max": 7.200000000000017
+    },
+    "delta_soil_pct": {
+      "min": -0.9000000000000057,
+      "max": 8.75
+    }
+  },
+  "validation_alert_rate": 0.010421189752496743,
+  "test_alert_rate": 0.012152777777777778,
+  "test_alerts": 28,
+  "test_has_ground_truth_labels": false,
+  "injected_faults_on_unflagged_test_rows": {
+    "moderate": {
+      "temp_c": {
+        "rise": {
+          "shift": 1.5,
+          "eligible_clean_rows": 2276,
+          "detected": 2257,
+          "detection_rate": 0.9916520210896309
+        },
+        "drop": {
+          "shift": -1.5,
+          "eligible_clean_rows": 2276,
+          "detected": 2270,
+          "detection_rate": 0.9973637961335676
+        }
+      },
+      "air_rh_pct": {
+        "rise": {
+          "shift": 5.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2073,
+          "detection_rate": 0.9108084358523726
+        },
+        "drop": {
+          "shift": -5.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2074,
+          "detection_rate": 0.9112478031634447
+        }
+      },
+      "soil_pct": {
+        "rise": {
+          "shift": 3.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2276,
+          "detection_rate": 1.0
+        },
+        "drop": {
+          "shift": -3.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2276,
+          "detection_rate": 1.0
+        }
+      }
+    },
+    "large": {
+      "temp_c": {
+        "rise": {
+          "shift": 3.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2276,
+          "detection_rate": 1.0
+        },
+        "drop": {
+          "shift": -3.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2276,
+          "detection_rate": 1.0
+        }
+      },
+      "air_rh_pct": {
+        "rise": {
+          "shift": 15.0,
+          "eligible_clean_rows": 1873,
+          "detected": 1873,
+          "detection_rate": 1.0
+        },
+        "drop": {
+          "shift": -15.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2276,
+          "detection_rate": 1.0
+        }
+      },
+      "soil_pct": {
+        "rise": {
+          "shift": 10.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2276,
+          "detection_rate": 1.0
+        },
+        "drop": {
+          "shift": -10.0,
+          "eligible_clean_rows": 2276,
+          "detected": 2276,
+          "detection_rate": 1.0
+        }
+      }
+    }
+  },
+  "independent_eucalyptus_test": {
+    "nodes": {
+      "GWD1": {
+        "pairs": 2435,
+        "status": "scored",
+        "alerts": 229
+      },
+      "GWD2": {
+        "pairs": 0,
+        "status": "insufficient_bucket_samples",
+        "alerts": 0
+      },
+      "GWD3": {
+        "pairs": 1673,
+        "status": "scored",
+        "alerts": 115
+      }
+    },
+    "pairs": 4108,
+    "validation_alert_rate": 0.010421189752496743,
+    "test_alert_rate": 0.08373904576436222,
+    "test_alerts": 344,
+    "test_has_ground_truth_labels": false,
+    "injected_faults_on_unflagged_test_rows": {
+      "moderate": {
+        "temp_c": {
+          "rise": {
+            "shift": 1.5,
+            "eligible_clean_rows": 3764,
+            "detected": 3691,
+            "detection_rate": 0.980605738575983
+          },
+          "drop": {
+            "shift": -1.5,
+            "eligible_clean_rows": 3764,
+            "detected": 3671,
+            "detection_rate": 0.9752922422954304
+          }
+        },
+        "air_rh_pct": {
+          "rise": {
+            "shift": 5.0,
+            "eligible_clean_rows": 1916,
+            "detected": 1555,
+            "detection_rate": 0.8115866388308977
+          },
+          "drop": {
+            "shift": -5.0,
+            "eligible_clean_rows": 3764,
+            "detected": 3245,
+            "detection_rate": 0.86211477151966
+          }
+        },
+        "soil_pct": {
+          "rise": {
+            "shift": 3.0,
+            "eligible_clean_rows": 3764,
+            "detected": 3764,
+            "detection_rate": 1.0
+          },
+          "drop": {
+            "shift": -3.0,
+            "eligible_clean_rows": 3764,
+            "detected": 3764,
+            "detection_rate": 1.0
+          }
+        }
+      },
+      "large": {
+        "temp_c": {
+          "rise": {
+            "shift": 3.0,
+            "eligible_clean_rows": 3764,
+            "detected": 3764,
+            "detection_rate": 1.0
+          },
+          "drop": {
+            "shift": -3.0,
+            "eligible_clean_rows": 3764,
+            "detected": 3764,
+            "detection_rate": 1.0
+          }
+        },
+        "air_rh_pct": {
+          "rise": {
+            "shift": 15.0,
+            "eligible_clean_rows": 1147,
+            "detected": 1147,
+            "detection_rate": 1.0
+          },
+          "drop": {
+            "shift": -15.0,
+            "eligible_clean_rows": 3763,
+            "detected": 3763,
+            "detection_rate": 1.0
+          }
+        },
+        "soil_pct": {
+          "rise": {
+            "shift": 10.0,
+            "eligible_clean_rows": 3764,
+            "detected": 3764,
+            "detection_rate": 1.0
+          },
+          "drop": {
+            "shift": -10.0,
+            "eligible_clean_rows": 3764,
+            "detected": 3764,
+            "detection_rate": 1.0
+          }
+        }
+      }
+    }
+  },
+  "observed_dht_timeouts": {
+    "rows": 8,
+    "flagged_by_input_validation": 8
+  },
+  "bench_quality": {
+    "passed": true,
+    "checks": {
+      "source_natural_alert_rate_at_most_3pct": true,
+      "external_natural_alert_rate_at_most_10pct": true,
+      "source_large_fault_recall_at_least_90pct": true,
+      "external_large_fault_recall_at_least_90pct": true,
+      "at_least_two_external_nodes_with_pairs": true,
+      "all_logged_dht_timeouts_caught": true
+    }
+  },
+  "quantile_change_baseline": {
+    "scale": {
+      "delta_temp_c": 0.3999999999999986,
+      "delta_air_rh_pct": 1.5500000000000114,
+      "delta_soil_pct": 0.5499999999999972
+    },
+    "threshold": 2.5470967741935238,
+    "validation_alert_rate": 0.010421189752496743,
+    "test_alert_rate": 0.012586805555555556,
+    "test_alerts": 29,
+    "test_has_ground_truth_labels": false,
+    "injected_faults_on_unflagged_test_rows": {
+      "moderate": {
+        "temp_c": {
+          "rise": {
+            "shift": 1.5,
+            "eligible_clean_rows": 2275,
+            "detected": 2245,
+            "detection_rate": 0.9868131868131869
+          },
+          "drop": {
+            "shift": -1.5,
+            "eligible_clean_rows": 2275,
+            "detected": 2267,
+            "detection_rate": 0.9964835164835165
+          }
+        },
+        "air_rh_pct": {
+          "rise": {
+            "shift": 5.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2065,
+            "detection_rate": 0.9076923076923077
+          },
+          "drop": {
+            "shift": -5.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2120,
+            "detection_rate": 0.9318681318681319
+          }
+        },
+        "soil_pct": {
+          "rise": {
+            "shift": 3.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2275,
+            "detection_rate": 1.0
+          },
+          "drop": {
+            "shift": -3.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2275,
+            "detection_rate": 1.0
+          }
+        }
+      },
+      "large": {
+        "temp_c": {
+          "rise": {
+            "shift": 3.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2275,
+            "detection_rate": 1.0
+          },
+          "drop": {
+            "shift": -3.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2275,
+            "detection_rate": 1.0
+          }
+        },
+        "air_rh_pct": {
+          "rise": {
+            "shift": 15.0,
+            "eligible_clean_rows": 1873,
+            "detected": 1873,
+            "detection_rate": 1.0
+          },
+          "drop": {
+            "shift": -15.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2275,
+            "detection_rate": 1.0
+          }
+        },
+        "soil_pct": {
+          "rise": {
+            "shift": 10.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2275,
+            "detection_rate": 1.0
+          },
+          "drop": {
+            "shift": -10.0,
+            "eligible_clean_rows": 2275,
+            "detected": 2275,
+            "detection_rate": 1.0
+          }
+        }
+      }
+    }
+  }
+}
