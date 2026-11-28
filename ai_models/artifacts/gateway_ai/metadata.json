@@ -1,0 +1,44 @@
+{
+  "schema_version": 3,
+  "model_version": "gateway_anomaly_v3",
+  "model_type": "MinCovDet",
+  "model_sha256": "213718af88f2015a3ba1b515a8ac262325137329bd61f5f1c0ecdb3bcff9a72c",
+  "dataset": [
+    {
+      "file": "cropwhisper_2026.csv",
+      "source": "https://doi.org/10.3390/agriengineering8110493",
+      "download_url": "https://raw.githubusercontent.com/Rithikkaa-17/CropWhisperAI-heat-warning/8239d590198a6964e0edd25878822c87ee8aaa7f/data.csv",
+      "sha256": "8589cb13a7ea52eb4a07d8025bc9aec35430cc0ee986efb7b2dc1ea14046027a"
+    },
+    {
+      "file": "eucalyptus_v3.xlsx",
+      "source": "https://data.mendeley.com/datasets/2m9rcy3dr9/3",
+      "download_url": "https://data.mendeley.com/public-files/datasets/2m9rcy3dr9/files/e66ba148-f175-42dd-a2dc-c663f411ee01/file_downloaded",
+      "sha256": "dfda72c82e64ed7c18125575ced1522a971bad0e4a7d15aa82a2ace5ca39974f"
+    }
+  ],
+  "features": [
+    "delta_temp_c",
+    "delta_air_rh_pct",
+    "delta_soil_pct"
+  ],
+  "telemetry_fields": [
+    "temp_c",
+    "air_rh_pct",
+    "soil_pct"
+  ],
+  "lag_minutes": 10,
+  "minimum_bucket_samples": 2,
+  "aggregation": "right_closed_10_minute_median",
+  "dataset_columns": [
+    "DHT22_Air_Temperature_C",
+    "DHT22_Humidity_pct",
+    "Capacitive_Soil_Moisture_pct"
+  ],
+  "score_method": "squared_mahalanobis",
+  "threshold": 36.65821835758441,
+  "validation_quantile": 0.99,
+  "threshold_operator": ">",
+  "seed": 42,
+  "scikit_learn_version": "1.8.0"
+}
