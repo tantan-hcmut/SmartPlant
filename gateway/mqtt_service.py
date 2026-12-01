@@ -9,6 +9,7 @@ from paho.mqtt import client as mqtt
 
 from anomaly import BUCKET_MS
 from cloud_history import CloudHistory, history_target
+from ota_reporting import board_report
 from core_commands import accept_settings, dispatch_management, dispatch_rpc
 from garden import Position
 from mqtt_protocol import COMMAND_TIMEOUT, NODE, command_payload, read_object, timestamp
@@ -474,6 +475,7 @@ class Gateway:
             self.report_cloud_settings(node, {"reportedConfig": {"revision": revision, "settings": settings}})
 
     def record_telemetry(self, node, entry, values, ts):
+        self.record_board_ota(node, entry, values, ts)
         if not any(key in values for key in ("temperature", "humidity", "soil")):
             return
         reading, disturbed, health, thresholds = decode_telemetry(values, ts, entry.get("state", {}).get("phase"))
@@ -507,6 +509,30 @@ class Gateway:
         if self.sync(node, core_values, ts):
             if "soil_alarm" in core_values:
                 entry["cloud_soil_alarm"] = soil_status
+
+    def report_ota(self, node, state, source, ts=None, **details):
+        with self.lock:
+            previous_ts, previous = self.storage.last_ota(node)
+            values = {"ota_state": state, "ota_source": source, **details}
+            if source == "board" and values == previous and "ota_attempt" in values:
+                return
+            self.storage.record_operation(node, max(ts or timestamp(), previous_ts + 1), "ota",
+                                          values, self.cloud_target)
+            if self.core and self.core.is_connected() and self.storage.paired(node):
+                if node in self.announced or self.sync(node, {}, timestamp()):
+                    self.cloud_history.schedule(self.core, self.cloud_target, node)
+
+    def record_board_ota(self, node, entry, values, ts):
+        report = board_report(values, entry.get("state", {}).get("version"))
+        if report is None:
+            entry.pop("board_ota", None)
+            return
+        if report == entry.get("board_ota"):
+            return
+        entry["board_ota"] = report
+        state, via_gateway, details = report
+        if not via_gateway and node not in self.updating:
+            self.report_ota(node, state, "board", ts, **details)
 
     def online(self, entry):
         return bool(self.local.is_connected() and "live" in entry and monotonic() - entry["live"] <= STALE_SECONDS)

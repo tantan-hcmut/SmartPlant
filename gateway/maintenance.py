@@ -7,7 +7,7 @@ from time import sleep
 from flask import abort, jsonify, request
 
 from core_ota import CoreOta
-from mqtt_protocol import NODE, timestamp
+from mqtt_protocol import NODE
 from node_admin import Device, MAX_IMAGE, NodeError
 
 MAX_CLOUD_BATCH = 64
@@ -64,28 +64,28 @@ class Maintenance:
     def run_cloud_batch(self, client, source, targets, checksum):
         try:
             for node in targets:
-                self.report_node_ota(client, node, "QUEUED", fw_error="")
+                self.gateway.report_ota(node, "QUEUED", "coreiot", fw_error="")
             try:
                 package = self.assigned_package(source, checksum)
                 for node in targets:
-                    self.report_node_ota(client, node, "DOWNLOADING", fw_error="")
+                    self.gateway.report_ota(node, "DOWNLOADING", "coreiot", fw_error="")
                 image = source.download(package)
             except NodeError as error:
                 for node in targets:
-                    self.report_node_ota(client, node, "REJECTED", fw_error=str(error))
+                    self.gateway.report_ota(node, "REJECTED", "coreiot", fw_error=str(error))
                 return
             for node in targets:
                 address = self.gateway.gateway_address(node)
                 if not address or self.gateway.snapshot_state(node).get("pump") is True:
-                    self.report_node_ota(client, node, "SKIPPED", fw_error="Chậu ngoại tuyến hoặc đang tưới.")
+                    self.gateway.report_ota(node, "SKIPPED", "coreiot", fw_error="Chậu ngoại tuyến hoặc đang tưới.")
                     continue
                 try:
                     device = self.connect_node(node, address, None)
-                    result = self.install_image(device, image, package.version, client=client)
+                    result = self.install_image(device, image, package.version, client=client, origin="coreiot")
                 except NodeError as error:
-                    self.report_node_ota(client, node, "REJECTED", fw_error=str(error))
+                    self.gateway.report_ota(node, "REJECTED", "coreiot", fw_error=str(error))
                     continue
-                self.report_install_result(client, device, result, package)
+                self.report_install_result(client, device, result, package, origin="coreiot")
         finally:
             self.update_lock.release()
 
@@ -96,26 +96,20 @@ class Maintenance:
                 broker_password = self.config["mqtt"].get("password")
         return Device(node, address, password, broker_password=broker_password)
 
-    def report_node_ota(self, client, node, state, **details):
-        ts = timestamp()
-        self.gateway.storage.record_operation(node, ts, "ota", state, self.gateway.cloud_target)
-        if client and client is self.gateway.core and client.is_connected():
-            entry = {"ts": ts, "values": {"ota_state": state, **details}}
-            client.publish("v1/gateway/telemetry", json.dumps({node: [entry]}), qos=1)
-
-    def report_ota(self, client, device, state, **details):
+    def report_ota(self, client, device, state, *, origin="gateway", **details):
         if client and client is self.gateway.core and client.is_connected():
             values = {"fw_state": state, "ota_node_id": device.node, **details}
             client.publish("v1/devices/me/telemetry", json.dumps(values), qos=1)
-        self.report_node_ota(client, device.node, state, **details)
+        self.gateway.report_ota(device.node, state, origin, **details)
 
-    def install_image(self, device, image, expected_version=None, *, client=None):
+    def install_image(self, device, image, expected_version=None, *, client=None, origin="gateway"):
         self.gateway.set_updating(device.node, True)
         try:
-            self.report_ota(client, device, "UPDATING", fw_error="")
+            details = {"ota_target_version": expected_version or "", "fw_error": ""}
+            self.report_ota(client, device, "UPDATING", origin=origin, **details)
 
             def verify_after_upload():
-                self.report_ota(client, device, "RESTARTING", fw_error="")
+                self.report_ota(client, device, "RESTARTING", origin=origin, **details)
 
             return device.install(image, expected_version, on_verifying=verify_after_upload)
         finally:
@@ -144,16 +138,22 @@ class Maintenance:
         self.report_install_result(client, device, result, package)
         return result | {"source": "coreiot", "package": asdict(package)}
 
-    def report_install_result(self, client, device, result, package=None):
+    def report_install_result(self, client, device, result, package=None, *, origin="gateway"):
+        details = {"ota_slot": result.get("slot") or ""}
+        if result.get("version"):
+            details["current_fw_version"] = result["version"]
         if result["verified"]:
-            details = {"ota_slot": result["slot"], "fw_error": ""}
+            details["fw_error"] = ""
             if package:
                 details.update(current_fw_title=package.title, current_fw_version=package.version,
                                ota_checksum=package.checksum)
-            self.report_ota(client, device, "UPDATED", **details)
+            self.report_ota(client, device, "UPDATED", origin=origin, **details)
         else:
             state = "UNCONFIRMED" if result.get("unconfirmed") else "FAILED"
-            self.report_ota(client, device, state, ota_slot=result.get("slot") or "", fw_error=result["message"])
+            details["fw_error"] = result["message"]
+            if result.get("rolled_back"):
+                details["ota_outcome"] = "rolled_back"
+            self.report_ota(client, device, state, origin=origin, **details)
 
 
 def register_updates(app, maintenance, require_mutation):
@@ -179,7 +179,7 @@ def register_updates(app, maintenance, require_mutation):
             try:
                 result = maintenance.install_image(device, file.read(MAX_IMAGE + 1), client=client)
             except NodeError as error:
-                maintenance.report_node_ota(client, device.node, "REJECTED", fw_error=str(error))
+                maintenance.gateway.report_ota(device.node, "REJECTED", "gateway", fw_error=str(error))
                 raise
             maintenance.report_install_result(client, device, result)
             return jsonify(result)

@@ -20,6 +20,8 @@ def event_sample(row):
     value = json.loads(row["value"])
     if row["kind"] == "pump":
         return {"ts": row["ts"], "values": {"event_pump_level": int(value)}}
+    if row["kind"] == "ota" and isinstance(value, dict):
+        return {"ts": row["ts"], "values": {"event_ota": value["ota_state"], **value}}
     return {"ts": row["ts"], "values": {"event_" + row["kind"]: value}}
 
 
