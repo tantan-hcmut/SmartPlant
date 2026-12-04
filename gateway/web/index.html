@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SmartPlant Gateway</title>
+  <link rel="stylesheet" href="/web/styles.css">
+  <script type="module" src="/web/script.js"></script>
+</head>
+<body>
+  <header class="mobile"><strong>SmartPlant Gateway</strong><button id="menu" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Mở thanh điều hướng"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
+  <div class="layout">
+    <aside id="sidebar" aria-label="Thanh điều hướng">
+      <button class="drawer-close" id="menu-close" type="button" aria-label="Đóng thanh điều hướng"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <div class="brand"><img width="32" height="32" alt="Core IoT" src="data:image/png;base64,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"><strong>SmartPlant Gateway</strong></div>
+      <nav aria-label="Điều hướng">
+        <a href="#overview" aria-current="page" aria-label="Toàn hệ thống"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Toàn hệ thống</span></a>
+        <a href="#nodes" aria-label="Thiết bị"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span>Thiết bị</span></a>
+        <a href="#history" aria-label="Lịch sử"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Lịch sử</span></a>
+        <a href="#analysis" aria-label="Phân tích AI"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16h18M6 15l4-5 4 3 5-7"/></svg><span>Phân tích AI</span></a>
+        <a href="#alerts" aria-label="Cảnh báo"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.5 3 17a1.8 1.8 0 0 0 1.5 2.7h15A1.8 1.8 0 0 0 21 17L13.7 4.5a2 2 0 0 0-3.4 0ZM12 9v4m0 3h.01"/></svg><span>Cảnh báo</span></a>
+        <a href="#updates" aria-label="Cập nhật firmware"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span>Cập nhật firmware</span></a>
+        <a href="#network" aria-label="Kết nối"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a5 5 0 0 1 6 0m-3 4h.01"/></svg><span>Kết nối</span></a>
+      </nav>
+    </aside>
+    <button id="menu-backdrop" type="button" tabindex="-1" aria-hidden="true" hidden></button>
+    <main>
+      <header class="heading">
+        <h1 id="title">Toàn hệ thống</h1>
+        <a class="primary-link" id="overview-pair" href="#nodes/pair" hidden>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Ghép chậu
+        </a>
+        <label class="node" id="node-picker" hidden>Node <select id="node" disabled><option>Chưa có node</option></select></label>
+      </header>
+      <p class="notice" id="connection-error" role="status" hidden></p>
+      <section id="overview" class="view">
+        <p id="overview-loading" class="overview-loading" role="status">Đang tải tình trạng Gateway…</p>
+        <section id="overview-setup" class="panel overview-setup" aria-labelledby="setup-title" hidden>
+          <div class="setup-intro">
+            <p class="setup-connection" id="setup-mqtt">Broker MQTT đã kết nối</p>
+            <h2 id="setup-title">Ghép chậu đầu tiên</h2>
+            <p>Ghép YOLO UNO để bắt đầu xem số đo và điều khiển tưới.</p>
+            <a class="primary-link" id="setup-action" href="#nodes/pair">Ghép chậu <span aria-hidden="true">→</span></a>
+          </div>
+          <ol class="setup-steps">
+            <li><span class="setup-step-index" aria-hidden="true">1</span><strong>Kết nối board</strong><p>Cho board vào cùng mạng với Gateway và cấu hình MQTT trên web của board.</p></li>
+            <li><span class="setup-step-index" aria-hidden="true">2</span><strong>Nhấn BOOT và đọc mã LCD</strong><p>Mở mục Ghép chậu, nhập mã rồi chọn khu, luống và ô trồng.</p></li>
+          </ol>
+        </section>
+        <div id="overview-content" hidden>
+          <div class="overview-connection" id="overview-connection" hidden>
+            <p>Gateway chưa kết nối broker MQTT.</p><a class="utility-link" href="#network">Mở kết nối <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="fleet-summary" aria-label="Trạng thái toàn hệ thống">
+            <a href="#nodes" data-filter="online"><span class="summary-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l3-7 5 14 3-7h5"/></svg></span><span>Chậu trực tuyến<strong><span id="fleet-online">—</span><small> / <span id="fleet-total">—</span></small></strong></span></a>
+            <a href="#nodes" data-filter="offline"><span class="summary-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M3 9a16 16 0 0 1 3-2m5-1a15 15 0 0 1 10 3M6 13a10 10 0 0 1 5-2m-2 6a4 4 0 0 1 6 0"/></svg></span><span>Ngoại tuyến<strong id="fleet-offline">—</strong></span></a>
+            <a href="#nodes" data-filter="watering"><span class="summary-icon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-2 4-7 8-7 12a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/></svg></span><span>Đang tưới<strong id="fleet-watering">—</strong></span></a>
+          </div>
+          <div class="overview-grid">
+            <article class="panel overview-map">
+              <div class="row"><h2>Sơ đồ khu trồng</h2><a class="utility-link" href="#nodes" data-filter="all">Thiết bị <span aria-hidden="true">→</span></a></div>
+              <div id="garden-layout" class="garden-layout"></div>
+            </article>
+            <div class="overview-side">
+              <article class="panel attention-panel">
+                <div class="row"><h2>Cần kiểm tra <span id="attention-count" hidden></span></h2><a class="utility-link" id="attention-link" href="#nodes" data-filter="attention" hidden>Xem tất cả <span aria-hidden="true">→</span></a></div>
+                <ul class="attention-list" id="attention-list"></ul>
+                <p class="quiet" id="attention-empty" hidden>Không có chậu cần kiểm tra.</p>
+              </article>
+              <section class="panel forecast-comparison" id="forecast-comparison" aria-labelledby="forecast-comparison-title" hidden>
+                <h2 id="forecast-comparison-title">Độ ẩm đất trong 60 phút tới</h2>
+                <div class="legend"><span class="soil">Hiện tại</span><span class="forecast">Dự báo</span></div>
+                <ul class="forecast-rows" aria-label="So sánh số đo và dự báo theo chậu"></ul>
+              </section>
+            </div>
+          </div>
+          <div class="overview-grid overview-data" id="overview-data" hidden>
+            <article class="panel fleet-trends">
+              <div class="row"><h2>Diễn biến môi trường</h2><p class="chart-caption">6 giờ qua · mỗi 30 phút</p></div>
+              <div class="chart-switch" id="overview-metrics" role="group" aria-label="Chỉ số môi trường">
+                <button type="button" aria-pressed="true" data-metric="soil">Ẩm đất</button>
+                <button type="button" aria-pressed="false" data-metric="temperature">Nhiệt độ</button>
+                <button type="button" aria-pressed="false" data-metric="humidity">Ẩm không khí</button>
+                <button type="button" id="overview-heatmap-tab" aria-pressed="false" data-metric="heatmap" hidden>Theo chậu</button>
+              </div>
+              <div class="fleet-charts">
+                <section class="fleet-chart soil" data-fleet-view="soil">
+                  <div class="chart-header"><div><strong data-latest>—</strong><small>Trung bình gần nhất</small></div><span class="range-key">Dải thấp–cao</span></div>
+                  <svg data-fleet-series="soil" role="img" aria-label="Độ ẩm đất trung bình giữa các chậu mỗi 30 phút"></svg>
+                  <p class="chart-empty" hidden>Chưa có số đo độ ẩm đất.</p>
+                </section>
+                <section class="fleet-chart temperature" data-fleet-view="temperature" hidden>
+                  <div class="chart-header"><div><strong data-latest>—</strong><small>Trung bình gần nhất</small></div></div>
+                  <svg data-fleet-series="temperature" role="img" aria-label="Nhiệt độ trung bình giữa các chậu mỗi 30 phút"></svg>
+                  <p class="chart-empty" hidden>Chưa có số đo nhiệt độ.</p>
+                </section>
+                <section class="fleet-chart humidity" data-fleet-view="humidity" hidden>
+                  <div class="chart-header"><div><strong data-latest>—</strong><small>Trung bình gần nhất</small></div></div>
+                  <svg data-fleet-series="humidity" role="img" aria-label="Độ ẩm không khí trung bình giữa các chậu mỗi 30 phút"></svg>
+                  <p class="chart-empty" hidden>Chưa có số đo độ ẩm không khí.</p>
+                </section>
+                <section data-fleet-view="heatmap" hidden><div id="moisture-heatmap"></div></section>
+              </div>
+            </article>
+            <article class="panel fleet-chart pump-activity">
+              <div class="row"><h2>Lượt bật bơm</h2><a class="utility-link" href="#history/pump">Lịch sử <span aria-hidden="true">→</span></a></div>
+              <div class="chart-header"><div><strong data-latest>—</strong><small>trong 6 giờ qua</small></div></div>
+              <svg data-fleet-series="pump_starts" role="img" aria-label="Số lần bật bơm theo từng khoảng 30 phút"></svg>
+            </article>
+          </div>
+          <p id="overview-no-readings" class="overview-no-readings" hidden>Chưa nhận được số đo từ các chậu đã ghép.</p>
+          <section class="panel overview-table" id="overview-readings" aria-labelledby="fleet-readings-title" hidden>
+            <h2 id="fleet-readings-title">Số đo gần nhất</h2>
+            <div class="fleet-table-scroll" role="region" aria-label="Số đo từng chậu" tabindex="0">
+              <table class="fleet-table" id="fleet-table">
+                <thead><tr><th scope="col">Chậu</th><th scope="col">Nhiệt độ</th><th scope="col">Ẩm không khí</th><th scope="col">Ẩm đất</th><th scope="col">Dự báo +60′</th><th scope="col">Lúc đo</th></tr></thead>
+                <tbody id="fleet-readings"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section id="nodes" class="view" hidden>
+        <article class="panel" id="node-directory">
+          <div class="row"><h2>Danh sách thiết bị</h2><div class="actions"><label class="node">Trạng thái <select id="node-filter"><option value="all">Tất cả</option><option value="online">Trực tuyến</option><option value="offline">Ngoại tuyến</option><option value="watering">Đang tưới</option><option value="attention">Cần kiểm tra</option></select></label><a class="primary-link" href="#nodes/pair">Ghép chậu</a></div></div>
+          <ul class="fleet-list device-directory" id="device-directory"></ul><p class="quiet" id="no-directory"></p>
+        </article>
+        <div id="pair-back" hidden><a href="#nodes" class="utility-link">← Danh sách thiết bị</a></div>
+        <form class="panel connection-form" id="pair-node" hidden>
+          <p id="pair-heading" tabindex="-1">Khi board đã kết nối MQTT, nhấn nhanh BOOT và nhập mã trên LCD.</p>
+          <div class="form-pair"><label>Board <select name="node" required></select></label><label>Mã LCD <input name="code" required maxlength="16" minlength="16" autocomplete="off" spellcheck="false"></label></div>
+          <fieldset class="position-fields"><legend>Vị trí chậu</legend>
+            <div class="zone-field"><label>Khu<input name="zone" required autocomplete="off"></label><div class="zone-options" role="group" aria-label="Khu đang sử dụng" hidden></div></div>
+            <label>Luống<select name="bed" required><option value="">Chọn</option></select></label>
+            <label>Ô trồng<select name="slot" required><option value="">Chọn</option></select></label>
+            <p class="position-hint" role="status"></p>
+          </fieldset>
+          <p id="pair-feedback" class="notice" role="status" hidden></p>
+          <footer><button>Ghép chậu</button></footer>
+        </form>
+        <div id="node-context" hidden>
+          <div class="node-tabs"><a class="text-link" href="#nodes">← Danh sách thiết bị</a><nav aria-label="Mục của node"><a id="node-telemetry-link" href="#nodes">Số đo</a><a id="node-water-link" href="#nodes">Tưới</a><a id="node-admin-link" href="#nodes">Cấu hình</a><a id="node-update-link" href="#nodes">Cập nhật</a></nav></div>
+        </div>
+      </section>
+      <section id="telemetry" class="view" hidden>
+        <div class="row node-meta"><span id="node-online"></span><span id="ai-state"></span></div>
+        <div class="metrics">
+          <article class="metric temperature"><span>Nhiệt độ</span><strong id="temperature">—</strong><i aria-hidden="true">°C</i></article>
+          <article class="metric humidity"><span>Độ ẩm không khí</span><strong id="humidity">—</strong><i aria-hidden="true">%</i></article>
+          <article class="metric soil"><span>Độ ẩm đất</span><strong id="soil">—</strong><i aria-hidden="true">%</i></article>
+          <article class="metric forecast"><span>Dự báo đất +60 phút</span><strong id="forecast">—</strong><i aria-hidden="true">%</i><small id="forecast-status" hidden></small></article>
+        </div>
+        <article class="panel">
+          <div class="row"><h2>Lịch sử số đo</h2><select id="minutes" aria-label="Khoảng thời gian"><option value="30">30 phút</option><option value="120">2 giờ</option><option value="360">6 giờ</option></select></div>
+          <div class="legend" aria-label="Chú giải"><span class="temperature">Nhiệt độ</span><span class="humidity">Ẩm không khí</span><span class="soil">Ẩm đất</span><span class="forecast">Dự báo đất</span></div>
+          <div class="plot"><svg id="chart" role="img" aria-label="Biểu đồ nhiệt độ, độ ẩm không khí, độ ẩm đất và dự báo từ node"></svg><p id="empty-chart" class="empty">Chưa có số đo.</p></div>
+          <button class="secondary" type="button" id="download-history" disabled>Tải CSV</button>
+        </article>
+      </section>
+      <section id="water" class="view" hidden>
+        <div class="admin-grid">
+        <form class="panel" id="pump-form">
+          <div class="row"><h2>Máy bơm</h2><span id="pump-status">—</span></div>
+          <div class="pump-layout">
+            <button type="button" id="pump" class="pump" disabled>Bật bơm</button>
+            <div class="pump-options">
+              <fieldset id="pump-options"><legend>Cách tưới tay</legend>
+                <label><input type="radio" name="pump-method" id="pump-timed" checked> Theo thời lượng</label>
+                <label><input type="radio" name="pump-method" id="pump-untimed" disabled> Tự bật/tắt</label>
+              </fieldset>
+              <div id="pump-duration">
+                <label for="seconds">Thời lượng (giây)</label>
+                <input type="number" id="seconds" inputmode="numeric" min="1" step="1" required aria-describedby="pump-duration-error">
+                <p id="pump-duration-error" role="status" hidden></p>
+              </div>
+              <p id="pump-compatibility" class="quiet" hidden>Firmware hiện tại chưa hỗ trợ tự bật/tắt qua Gateway.</p>
+            </div>
+          </div>
+          <p role="status" class="notice" id="pump-message" hidden></p>
+        </form>
+        <form class="panel connection-form" data-admin="irrigation" hidden>
+          <h2>Quy tắc tưới</h2><label>Chế độ<select name="mode"><option value="manual">Thủ công</option><option value="auto">Tự động</option><option value="ai">Tự động có dự báo</option></select></label>
+          <fieldset class="form-pair" id="admin-thresholds"><legend>Ngưỡng và thời lượng</legend>
+            <label>Ngưỡng khô (%)<input name="dryThreshold" type="number" required></label><label>Ngưỡng ẩm (%)<input name="wetThreshold" type="number" required></label>
+            <label>Tưới mỗi lần (giây)<input name="waterSeconds" type="number" required></label><label>Chờ ngấm (giây)<input name="soakSeconds" type="number" required></label>
+          </fieldset><p id="watering-sync" class="notice" role="status" hidden></p><footer><button>Lưu quy tắc tưới</button></footer>
+        </form>
+        </div>
+        <p id="watering-config-empty" class="quiet" role="status" hidden></p>
+        <button class="secondary" id="resume-ai" type="button" hidden>Tiếp tục tưới tự động</button>
+      </section>
+      <section id="history" class="view" hidden>
+        <article class="panel row"><h2>Lịch sử toàn vườn</h2><label class="node">Chậu <select id="history-node"><option value="">Toàn vườn</option></select></label></article>
+        <article class="panel" id="fleet-history"><h2>Số đo trong 30 phút qua</h2><div id="fleet-history-rows"></div></article>
+        <article class="panel"><div class="row"><h2 id="operation-heading" tabindex="-1">Nhật ký vận hành</h2><div class="actions">
+          <label class="node">Sự kiện <select id="operation-kind"><option value="">Tất cả</option><option value="pump">Bật/tắt bơm</option></select></label>
+          <label class="node">Khoảng xem <select id="operation-window"><option value="30">30 phút</option><option value="120">2 giờ</option><option value="360" selected>6 giờ</option></select></label>
+          <button id="export-operations" type="button" class="secondary" disabled>Xuất CSV</button>
+        </div></div><ul class="fleet-list" id="operation-list"></ul><p class="quiet" id="operation-empty" role="status"></p></article>
+      </section>
+      <section id="analysis" class="view" hidden>
+        <nav class="analysis-scopes" id="analysis-scopes" aria-label="Chọn chậu để phân tích"></nav>
+        <div class="fleet-panels analysis-main">
+          <article class="panel analysis-score">
+            <div class="row"><h2>Kết quả trong 6 giờ qua</h2><span id="analysis-threshold" class="chart-caption"></span></div>
+            <div id="analysis-distribution"></div>
+            <p class="quiet" id="analysis-method"></p>
+            <section class="score-plot" id="score-plot" hidden>
+              <h3>Điểm bất thường theo thời gian</h3>
+              <svg id="analysis-chart" role="img" aria-label="Điểm trước và sau ngưỡng bất thường theo thời gian"></svg>
+              <p class="chart-caption">Trục dọc biểu thị điểm so với ngưỡng, theo thang log.</p>
+            </section>
+            <p id="analysis-trend-empty" class="quiet" hidden></p>
+          </article>
+          <article class="analysis-status">
+            <h2>Trạng thái từng chậu</h2>
+            <ul id="latest-analysis"></ul>
+            <p class="quiet" id="latest-analysis-empty">Chưa có chậu để phân tích.</p>
+          </article>
+        </div>
+        <article class="panel analysis-detail" id="analysis-detail" hidden>
+          <div class="row"><h2 id="analysis-detail-heading" tabindex="-1">Chi tiết lần phân tích</h2><a class="utility-link" id="analysis-history-link">Lịch sử số đo <span aria-hidden="true">↗</span></a></div>
+          <div id="analysis-detail-body"></div>
+        </article>
+        <article class="panel analysis-log">
+          <div class="row"><h2>Nhật ký phân tích</h2><span class="chart-caption">Tối đa 100 kết quả gần nhất theo bộ lọc</span></div>
+          <div class="chart-switch" id="analysis-filters" aria-label="Lọc kết quả">
+            <button type="button" aria-pressed="true" data-outcome="">Tất cả</button>
+            <button type="button" aria-pressed="false" data-outcome="normal">Bình thường</button>
+            <button type="button" aria-pressed="false" data-outcome="anomaly">Bất thường</button>
+            <button type="button" aria-pressed="false" data-outcome="unscored">Chưa chấm điểm</button>
+          </div>
+          <div class="fleet-table-scroll"><table class="fleet-table" id="analysis-table" hidden>
+            <thead><tr><th scope="col">Chậu</th><th scope="col">Kết thúc cửa sổ</th><th scope="col">Kết quả</th><th scope="col">Điểm</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody id="analysis-list"></tbody>
+          </table></div>
+          <p class="quiet" id="analysis-empty">Đang tải kết quả.</p>
+        </article>
+      </section>
+      <section id="admin" class="view" hidden>
+        <div class="admin-grid device-settings">
+          <form class="panel connection-form" data-admin="lights" hidden><h2>Đèn trên board</h2><div class="actions"><label class="check"><input type="checkbox" name="singleLed"> LED kết nối</label><label class="check"><input type="checkbox" name="rgbLed"> RGB</label></div><div id="admin-rgb"><label>Độ sáng (%)<input name="rgbBrightness" type="number" required></label><div class="form-pair" id="admin-colors"></div></div><p id="settings-sync" class="notice" role="status" hidden></p><footer><button>Lưu đèn</button></footer></form>
+          <div class="device-settings-side">
+            <article class="panel connection-form">
+              <div class="row"><h2>Kết nối của chậu</h2><span class="connection-state" id="node-lan-status"></span></div>
+              <div class="actions"><button type="button" class="secondary" data-node-network="wifi">Sửa Wi-Fi</button><button type="button" class="secondary" data-node-network="mqtt">Sửa MQTT</button></div>
+            </article>
+            <article class="panel connection-form">
+              <h2>Bảo trì</h2>
+              <div class="actions"><button type="button" id="admin-reboot" class="secondary">Khởi động lại</button><button type="button" id="admin-reset" class="danger">Khôi phục cài đặt gốc</button></div>
+            </article>
+          </div>
+        </div>
+        <p id="node-config-empty" class="quiet" role="status" hidden></p>
+      </section>
+      <section id="updates" class="view" hidden>
+        <form class="panel connection-form" id="batch-update-form">
+          <h2>Cập nhật nhiều thiết bị</h2>
+          <fieldset><legend>Node trực tuyến có IP LAN</legend><div id="batch-nodes"></div></fieldset>
+          <label>Mật khẩu Wi-Fi cài đặt dùng chung<input type="password" name="password" required autocomplete="current-password"></label>
+          <label>Firmware cho các node đã chọn<input name="firmware" type="file" accept=".bin" required></label>
+          <footer><button class="secondary" type="button" data-password-toggle hidden>Mật khẩu cho firmware cũ</button><button type="submit">Cập nhật lần lượt</button></footer><ul class="fleet-list" id="batch-results" aria-live="polite"></ul>
+        </form>
+        <form class="panel connection-form" id="update-form">
+          <h2>Cập nhật firmware</h2>
+          <input id="update-node" name="node" type="hidden"><label>IP của node<input name="address" required placeholder="IP LAN hoặc 192.168.4.1 qua AP"></label>
+          <label>Mật khẩu Wi-Fi cài đặt của node<input type="password" name="password" required autocomplete="current-password"></label>
+          <label>Nguồn firmware<select name="source"><option value="coreiot">Gói trên Core IoT</option><option value="file">Tệp trên máy</option></select></label>
+          <label id="update-local" hidden>Tệp firmware.bin<input name="firmware" type="file" accept=".bin" disabled></label>
+          <div id="update-cloud" class="package-status"><p id="update-package" role="status"></p><button id="check-package" class="secondary" type="button">Kiểm tra gói</button></div>
+          <footer><button class="secondary" type="button" data-password-toggle hidden>Mật khẩu cho firmware cũ</button><button id="update-submit" disabled>Cập nhật ngay</button></footer><p class="notice" id="update-message" role="status" hidden></p>
+        </form>
+      </section>
+      <section id="alerts" class="view" hidden>
+        <article class="panel"><div class="row"><h2>Chậu cần xử lý</h2><label class="node">Chậu <select id="alert-filter"><option value="">Tất cả chậu</option></select></label></div><p class="quiet" id="no-current-issues">Không có chậu cần xử lý.</p><ul id="current-issues" class="fleet-list"></ul></article>
+        <article class="panel"><h2>Lịch sử bất thường AI</h2><p class="quiet" id="no-alerts">Chưa ghi nhận cảnh báo.</p><ul id="alert-list" class="fleet-list"></ul></article>
+      </section>
+      <section id="network" class="view connections" hidden>
+        <form class="panel connection-form" data-connection="mqtt">
+          <div class="row"><h2>Broker MQTT</h2><span class="connection-state" id="mqtt">—</span></div>
+          <div class="host-port"><label>Host hoặc IP<input name="host" required maxlength="253" spellcheck="false" autocomplete="off"></label><label>Cổng<input name="port" required type="number" min="1" max="65535"></label></div>
+          <label>Tài khoản<input name="username" maxlength="128" autocomplete="off"></label>
+          <label>Mật khẩu<input name="password" type="password" maxlength="512" autocomplete="new-password"></label>
+          <div class="connection-options"></div>
+          <p class="notice connection-feedback" role="status" hidden></p>
+          <footer><button type="submit" name="action" value="test" class="secondary">Kiểm tra</button><button type="submit" name="action" value="save">Lưu MQTT</button></footer>
+        </form>
+        <form class="panel connection-form" data-connection="coreiot">
+          <div class="row"><h2>Core IoT</h2><span class="connection-state" id="coreiot">—</span></div>
+          <div class="host-port"><label>MQTT host<input name="host" required maxlength="253" spellcheck="false" autocomplete="off"></label><label>Cổng<input name="port" required type="number" min="1" max="65535"></label></div>
+          <label>Access token của Gateway<input name="token" type="password" maxlength="512" autocomplete="new-password"></label>
+          <p class="notice connection-feedback" role="status" hidden></p>
+          <footer><button type="submit" name="action" value="test" class="secondary">Kiểm tra</button><button type="submit" name="action" value="save">Lưu Core IoT</button></footer>
+        </form>
+      </section>
+    </main>
+  </div>
+  <dialog id="node-network-dialog" class="device-dialog" aria-labelledby="node-network-title">
+    <h2 id="node-network-title"></h2>
+    <p id="node-network-feedback" role="status" hidden></p>
+    <form class="connection-form" id="node-network-auth" hidden>
+      <label>Mật khẩu Wi-Fi cài đặt của board<input name="password" type="password" required autocomplete="current-password"></label>
+      <button type="submit" class="secondary">Thử lại</button>
+    </form>
+    <form class="connection-form" data-node-network-form="wifi" hidden>
+      <label>Tên Wi-Fi<input name="ssid" required maxlength="32"></label>
+      <label>Mật khẩu<input name="wifiPassword" type="password" maxlength="64" autocomplete="new-password"></label>
+      <label class="check"><input name="openWifi" type="checkbox"> Wi-Fi mở</label>
+      <button type="submit">Lưu Wi-Fi</button>
+    </form>
+    <form class="connection-form" data-node-network-form="mqtt" hidden>
+      <div class="host-port"><label>Host hoặc IP<input name="brokerHost" maxlength="95" required></label><label>Cổng<input name="brokerPort" type="number" min="1" max="65535" required></label></div>
+      <label>Tài khoản<input name="brokerUser" maxlength="48"></label><label>Mật khẩu<input name="brokerPassword" type="password" maxlength="64" autocomplete="new-password"></label>
+      <label class="check"><input name="clearBrokerPassword" type="checkbox"> Xóa mật khẩu đã lưu</label>
+      <button type="submit">Lưu MQTT</button>
+    </form>
+    <footer><button id="close-node-network" class="secondary" type="button">Đóng</button></footer>
+  </dialog>
+  <dialog id="position-dialog" aria-labelledby="position-title">
+    <form id="node-position">
+      <h2 id="position-title">Sửa vị trí</h2>
+      <fieldset class="position-fields" aria-label="Vị trí trên sơ đồ">
+        <div class="zone-field"><label>Khu<input name="zone" required autocomplete="off"></label><div class="zone-options" role="group" aria-label="Khu đang sử dụng" hidden></div></div>
+        <label>Luống<select name="bed" required><option value="">Chọn</option></select></label>
+        <label>Ô trồng<select name="slot" required><option value="">Chọn</option></select></label>
+        <p class="position-hint" role="status"></p>
+      </fieldset>
+      <footer><button id="cancel-position" class="secondary" type="button">Hủy</button><button type="submit">Lưu vị trí</button></footer>
+    </form>
+  </dialog>
+  <dialog id="result" aria-labelledby="result-title" aria-describedby="result-detail"><form method="dialog"><h2 id="result-title"></h2><p id="result-detail" hidden></p><footer><button autofocus>Đóng</button></footer></form></dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-detail"><form method="dialog"><h2 id="confirm-title"></h2><p id="confirm-detail" hidden></p><footer><button class="secondary" value="cancel" autofocus>Hủy</button><button value="yes">Xác nhận</button></footer></form></dialog>
+</body>
+</html>
