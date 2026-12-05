@@ -1,0 +1,59 @@
+<form class="sp-dialog" [formGroup]="form" (ngSubmit)="submit()">
+  <mat-toolbar>Cấu hình chậu</mat-toolbar>
+  <div mat-dialog-content>
+    <div *ngIf="baseline" class="sp-dialog-section">
+      <h3>Tưới</h3>
+      <mat-form-field appearance="outline">
+        <mat-label>Chế độ</mat-label>
+        <mat-select formControlName="mode">
+          <mat-option value="manual">Thủ công</mat-option>
+          <mat-option value="auto">Tự động</mat-option>
+          <mat-option value="ai">Tự động có dự báo</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <div class="sp-dialog-fields" *ngIf="form.get('mode').value !== 'manual'">
+        <mat-form-field appearance="outline">
+          <mat-label>Ngưỡng khô (%)</mat-label>
+          <input matInput type="number" [min]="ranges.dryThreshold[0]" [max]="ranges.dryThreshold[1]" formControlName="dryThreshold">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Ngưỡng ẩm (%)</mat-label>
+          <input matInput type="number" [min]="ranges.wetThreshold[0]" [max]="ranges.wetThreshold[1]" formControlName="wetThreshold">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Tưới mỗi lần (giây)</mat-label>
+          <input matInput type="number" [min]="ranges.waterSeconds[0]" [max]="ranges.waterSeconds[1]" formControlName="waterSeconds">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Chờ ngấm (giây)</mat-label>
+          <input matInput type="number" [min]="ranges.soakSeconds[0]" [max]="ranges.soakSeconds[1]" formControlName="soakSeconds">
+        </mat-form-field>
+      </div>
+    </div>
+    <div *ngIf="baseline" class="sp-dialog-section">
+      <h3>Đèn</h3>
+      <div class="sp-dialog-fields">
+        <mat-checkbox formControlName="singleLed">LED kết nối</mat-checkbox>
+        <mat-checkbox formControlName="rgbLed">LED RGB</mat-checkbox>
+      </div>
+      <div *ngIf="form.get('rgbLed').value">
+        <mat-form-field appearance="outline">
+          <mat-label>Độ sáng RGB (%)</mat-label>
+          <input matInput type="number" [min]="ranges.rgbBrightness[0]" [max]="ranges.rgbBrightness[1]" formControlName="rgbBrightness">
+        </mat-form-field>
+        <div formGroupName="colors" class="sp-dialog-colors">
+          <label *ngFor="let light of lights">
+            <input type="color" [formControlName]="light.key">
+            <span>{{light.label}}</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <p class="sp-dialog-note" role="status" *ngIf="status">{{status}}</p>
+  </div>
+  <div mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="close()">Đóng</button>
+    <button mat-button type="button" [disabled]="waiting" (click)="load()">Đọc trạng thái</button>
+    <button mat-flat-button color="primary" [disabled]="waiting || !baseline" type="submit">Lưu cấu hình</button>
+  </div>
+</form>

@@ -1,0 +1,44 @@
+<form class="sp-dialog" [formGroup]="form" (ngSubmit)="submit()">
+  <mat-toolbar>{{title}}</mat-toolbar>
+  <div mat-dialog-content>
+    <div *ngIf="batch && nodes.length" class="sp-dialog-group">
+      <mat-form-field appearance="outline">
+        <mat-label>Chậu</mat-label>
+        <mat-select multiple formControlName="targets">
+          <mat-option *ngFor="let node of nodes" [value]="node.id.id" [disabled]="node.active === false">
+            {{node.label || node.name}}{{node.active === false ? ' · Ngoại tuyến' : ''}}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+      <button mat-button type="button" (click)="selectAll()" [disabled]="waiting || !ready">Chọn tất cả chậu trực tuyến</button>
+    </div>
+    <div *ngIf="ready && starting" class="sp-dialog-group">
+      <mat-form-field appearance="outline">
+        <mat-label>Cách tưới</mat-label>
+        <mat-select formControlName="method">
+          <mat-option value="manual" *ngIf="untimed">Tự bật/tắt</mat-option>
+          <mat-option value="timed">Theo thời lượng</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" *ngIf="form.get('method').value === 'timed'">
+        <mat-label>Thời lượng (giây)</mat-label>
+        <input matInput type="number" min="1" [max]="maxSeconds" step="1" formControlName="seconds">
+      </mat-form-field>
+      <p class="sp-dialog-note" *ngIf="form.get('method').value === 'manual'">Bơm tự tắt sau tối đa {{maxSeconds}} giây.</p>
+      <mat-checkbox *ngIf="batch || wet" formControlName="wetConfirmed">Cho phép tưới khi đất đã đạt ngưỡng ẩm</mat-checkbox>
+    </div>
+    <p class="sp-dialog-note" role="status" *ngIf="status">{{status}}</p>
+    <ul class="sp-dialog-results" *ngIf="results.length">
+      <li *ngFor="let result of results" [class.sp-dialog-failure]="!result.ok">
+        <strong>{{result.name}}</strong><span>{{result.text}}</span>
+      </li>
+    </ul>
+  </div>
+  <div mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="close()">Đóng</button>
+    <button mat-flat-button [color]="starting ? 'primary' : 'warn'" type="submit"
+      [disabled]="waiting || !ready || !form.value.targets.length || (!batch && starting && wet && !form.value.wetConfirmed)">
+      {{starting ? 'Bật bơm' : 'Tắt bơm'}}
+    </button>
+  </div>
+</form>

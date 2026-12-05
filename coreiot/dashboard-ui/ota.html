@@ -1,0 +1,34 @@
+<form class="sp-dialog" [formGroup]="form" (ngSubmit)="submit()">
+  <mat-toolbar>Cập nhật firmware</mat-toolbar>
+  <div mat-dialog-content class="sp-dialog-group">
+    <div class="sp-dialog-target" *ngIf="target">
+      <mat-icon>grass</mat-icon><strong>{{target.label || target.name}}</strong>
+    </div>
+    <mat-form-field appearance="outline">
+      <mat-label>Gói firmware</mat-label>
+      <mat-select formControlName="package">
+        <mat-option *ngFor="let package of packages" [value]="package.id.id">{{package.label}}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" *ngIf="!singleTarget">
+      <mat-label>Chậu cần cập nhật</mat-label>
+      <mat-select multiple formControlName="targets">
+        <mat-option *ngFor="let node of nodes" [value]="node.name" [disabled]="node.active === false">
+          {{node.label || node.name}}{{node.active === false ? ' · Ngoại tuyến' : ''}}
+        </mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button mat-button type="button" *ngIf="!singleTarget" (click)="selectAll()" [disabled]="waiting || !nodes.length">
+      Chọn chậu trực tuyến
+    </button>
+    <mat-checkbox *ngIf="form.value.package" formControlName="confirm">Xác nhận chậu sẽ khởi động lại</mat-checkbox>
+    <p class="sp-dialog-note" role="status" *ngIf="status">{{status}}</p>
+  </div>
+  <div mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="close()">Đóng</button>
+    <button mat-flat-button color="primary" type="submit"
+      [disabled]="waiting || accepted || !form.value.package || !form.value.targets.length || !form.value.confirm">
+      Bắt đầu cập nhật
+    </button>
+  </div>
+</form>
