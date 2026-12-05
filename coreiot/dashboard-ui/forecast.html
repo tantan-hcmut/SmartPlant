@@ -1,0 +1,22 @@
+<section class="sp-dialog">
+  <mat-toolbar>Đối chiếu dự báo 60 phút</mat-toolbar>
+  <div mat-dialog-content>
+    <p class="sp-dialog-note" *ngIf="status" role="status">{{status}}</p>
+    <dl class="sp-forecast-summary" *ngIf="summary">
+      <div><dt>Sai số dự báo</dt><dd>{{summary.error}} <small>điểm %</small></dd></div>
+      <div><dt>Sai số khi giữ nguyên</dt><dd>{{summary.baseline}} <small>điểm %</small></dd></div>
+      <div><dt>Cặp không tưới</dt><dd>{{summary.pairs}}</dd></div>
+    </dl>
+    <table class="sp-forecast-table" *ngIf="results.length">
+      <caption>6 giờ gần nhất · Độ ẩm đất (%)</caption>
+      <thead><tr>
+        <th scope="col">Lúc dự báo</th><th scope="col">Đến hạn</th><th scope="col">Dự báo</th>
+        <th scope="col">Thực đo</th><th scope="col">Tưới</th>
+      </tr></thead>
+      <tbody><tr *ngFor="let row of results">
+        <td>{{row.from}}</td><td>{{row.to}}</td><td>{{row.forecast}}</td><td>{{row.soil}}</td><td>{{row.note}}</td>
+      </tr></tbody>
+    </table>
+  </div>
+  <div mat-dialog-actions align="end"><button mat-button (click)="close()">Đóng</button></div>
+</section>

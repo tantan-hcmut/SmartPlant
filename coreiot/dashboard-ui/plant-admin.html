@@ -1,0 +1,33 @@
+<form class="sp-dialog" [formGroup]="form" (ngSubmit)="submit()">
+  <mat-toolbar>{{ title }}</mat-toolbar>
+  <div mat-dialog-content>
+      <div *ngIf="name" class="sp-dialog-target"><mat-icon>grass</mat-icon><strong>{{ name }}</strong></div>
+      <ng-container *ngIf="adding && ready && !retryView">
+        <mat-form-field appearance="outline"><mat-label>Board</mat-label>
+          <mat-select formControlName="node"><mat-option *ngFor="let offer of offers" [value]="offer">{{ offer }}</mat-option></mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Mã LCD</mat-label>
+          <input matInput formControlName="code" maxlength="16" autocomplete="off" spellcheck="false">
+        </mat-form-field>
+      </ng-container>
+      <ng-container *ngIf="ready && !deleting && !retryView">
+        <mat-form-field appearance="outline"><mat-label>Khu</mat-label><input matInput formControlName="zone" [attr.maxlength]="limits?.zone"></mat-form-field>
+        <div class="sp-dialog-fields">
+          <mat-form-field appearance="outline"><mat-label>Luống</mat-label><input matInput type="number" min="1" [attr.max]="limits?.bed" formControlName="bed"></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Ô trồng</mat-label><input matInput type="number" min="1" [attr.max]="limits?.slot" formControlName="slot"></mat-form-field>
+        </div>
+      </ng-container>
+      <ng-container *ngIf="deleting && ready">
+        <p>Chậu sẽ được gỡ khỏi Gateway. Số đo và cảnh báo của thiết bị trên Core IoT sẽ bị xóa vĩnh viễn. Link công khai của chậu sẽ ngừng hiện số đo cho đến khi ghép lại từ Toàn vườn.</p>
+        <mat-checkbox formControlName="confirm">Tôi xác nhận xóa thiết bị này</mat-checkbox>
+      </ng-container>
+      <button *ngIf="parkedView" mat-stroked-button type="button" (click)="restoreLink()" [disabled]="waiting">Nối lại link công khai</button>
+      <p *ngIf="status" class="sp-dialog-note" role="status">{{ status }}</p>
+  </div>
+  <div mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="close()" [disabled]="waiting">Đóng</button>
+    <button *ngIf="adding && !retryView" mat-button type="button" (click)="loadOffers()" [disabled]="waiting">Tìm lại</button>
+    <button mat-raised-button type="submit" [color]="deleting ? 'warn' : 'primary'"
+            [disabled]="waiting || !ready || (deleting && !form.value.confirm)">{{ retryView ? 'Đồng bộ lại' : adding ? 'Ghép chậu' : deleting ? 'Xóa thiết bị' : 'Lưu vị trí' }}</button>
+  </div>
+</form>
