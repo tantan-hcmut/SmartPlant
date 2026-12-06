@@ -10,6 +10,7 @@ STYLE = (HERE / "dashboard.css").read_text(encoding="utf-8")
 COMMON = (HERE / "common.js").read_text(encoding="utf-8")
 HOUR_MS = 3_600_000
 QUARTER_HOUR_MS = HOUR_MS // 4
+HISTORY_MS = 7 * 24 * HOUR_MS
 DHT20_MIN_C = -40
 DHT20_MAX_C = 80
 DHT20_TICK_C = 20
@@ -240,6 +241,11 @@ def pump_bars(config):
     }
 
 
+def history_window(config):
+    for key in ("realtime", "history"):
+        config.setdefault(key, {}).update(timewindowMs=HISTORY_MS, interval=QUARTER_HOUR_MS)
+
+
 def pump_timeline(widgets, template):
     widget_id = str(uuid5(NAMESPACE_URL, "smartplant/dashboard/node-pump-state"))
     widget = deepcopy(widgets[template])
@@ -338,6 +344,8 @@ def pick_columns(config, *names):
 def refresh(path):
     dashboard = json.loads(path.read_text(encoding="utf-8"))
     cfg = dashboard["configuration"]
+    cfg["settings"].update(toolbarAlwaysOpen=True, showDashboardTimewindow=True)
+    history_window(cfg["timewindow"])
     widgets = cfg["widgets"]
     layouts = {name: state["layouts"]["main"] for name, state in cfg["states"].items()}
     public_widgets = {key for state, layout in layouts.items() if state.startswith("public") for key in layout["widgets"]}
@@ -625,6 +633,21 @@ def refresh(path):
         for widget_id, position in layout["widgets"].items():
             if widgets[widget_id]["config"]["title"] == "Điều hướng":
                 position["mobileHeight"] = 2
+
+    for state in ("history", "nodeHistory"):
+        if state not in layouts:
+            continue
+        for widget_id in layouts[state]["widgets"]:
+            widget = widgets[widget_id]
+            if widget["typeFullFqn"] != "system.time_series_chart":
+                continue
+            config = widget["config"]
+            config["enableDataExport"] = True
+            if config["title"] in {"Lịch sử bơm", "Lượt bật bơm"}:
+                history_window(config["timewindow"])
+                config.setdefault("timewindowStyle", {}).update(displayTypePrefix=True)
+            else:
+                config["useDashboardTimewindow"] = True
 
     used = {key for layout in layouts.values() for key in layout["widgets"]}
     cfg["widgets"] = {key: widget for key, widget in widgets.items() if key in used}
