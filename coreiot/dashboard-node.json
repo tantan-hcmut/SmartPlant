@@ -3347,19 +3347,19 @@
               "lineHeight": "16px"
             },
             "color": "#50675f",
-            "displayTypePrefix": false
+            "displayTypePrefix": true
           },
           "enableDataExport": true,
           "timewindow": {
             "selectedTab": 0,
             "realtime": {
               "realtimeType": 0,
-              "timewindowMs": 21600000,
+              "timewindowMs": 604800000,
               "interval": 900000
             },
             "history": {
               "historyType": 0,
-              "timewindowMs": 21600000,
+              "timewindowMs": 604800000,
               "interval": 900000
             },
             "aggregation": {
@@ -4773,13 +4773,13 @@
       "hideAggregation": false,
       "hideAggInterval": false,
       "realtime": {
-        "interval": 300000,
-        "timewindowMs": 21600000
+        "interval": 900000,
+        "timewindowMs": 604800000
       },
       "history": {
         "historyType": 0,
-        "interval": 300000,
-        "timewindowMs": 21600000
+        "interval": 900000,
+        "timewindowMs": 604800000
       },
       "aggregation": {
         "type": "AVG",
@@ -4793,7 +4793,7 @@
       "showEntitiesSelect": false,
       "showDashboardTimewindow": true,
       "showDashboardExport": true,
-      "toolbarAlwaysOpen": false,
+      "toolbarAlwaysOpen": true,
       "titleColor": "rgba(0,0,0,0.870588)",
       "showDashboardLogo": false,
       "dashboardLogoUrl": null,
