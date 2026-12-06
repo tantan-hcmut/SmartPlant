@@ -28,7 +28,6 @@ CHART_TITLES = {
     "Hoạt động bơm theo chậu": ("water_drop", "#226a8e"),
     "Lịch sử bơm": ("water_drop", "#226a8e"),
     "Các lần bơm đổi trạng thái": ("water_drop", "#226a8e"),
-    "Điểm bất thường và ngưỡng phát hiện": ("insights", "#714891"),
     "Điểm bất thường của chậu": ("insights", "#714891"),
     "Chậu cần kiểm tra theo thời gian": ("warning", "#89501e"),
     "Kết nối và vận hành": ("sensors", "#35685d"),
@@ -190,12 +189,18 @@ def style_chart(config):
             axis.setdefault(font, {}).update(size=13)
     for source in config["datasources"]:
         for key in source["dataKeys"]:
+            if config["title"] in {"Độ ẩm đất theo chậu", "Nhiệt độ từng chậu",
+                                   "Độ ẩm không khí từng chậu"} and "${entityName}" in key["label"]:
+                key["label"] = "${entityName}"
+                key["settings"]["lineSettings"].update(lineWidth=1.5, showPoints=False)
+                settings["tooltipTrigger"] = "item"
             if key["name"] in DATA_COLORS and "${entityName}" not in key["label"]:
                 key["color"] = DATA_COLORS[key["name"]]
             if key["name"] == "forecast":
                 key["label"] = "Dự báo +60 phút"
+                key["settings"]["lineSettings"].update(showPoints=False)
             if key["name"] == "anomalyScore":
-                key["settings"]["lineSettings"].update(showLine=False, showPoints=True, pointSize=6)
+                key["settings"]["lineSettings"].update(showLine=True, showPoints=False, lineWidth=1.5)
             if key["name"] == "anomalyThreshold":
                 key["settings"]["lineSettings"].update(lineWidth=1, lineType="dashed", step=True, stepType="end")
             if key["name"] == "fleet_attention":
@@ -530,10 +535,9 @@ def refresh(path):
                     link.update(targetDashboardStateId="nodeAi", name="Mở phân tích chậu")
         grid(layout, [
             (get("Điều hướng"), 0, 0, 24, 1, 1),
-            (get("Nguy cơ khô trong 60 phút"), 1, 0, 10, 5, 5),
-            (get("Điểm bất thường và ngưỡng phát hiện"), 1, 10, 14, 5, 5),
-            (get("Kết quả AI theo chậu"), 6, 0, 24, 5, 5),
-            (ai_alarm_id, 11, 0, 24, 5, 5),
+            (get("Kết quả AI theo chậu"), 1, 0, 24, 5, 5),
+            (get("Nguy cơ khô trong 60 phút"), 6, 0, 9, 5, 5),
+            (ai_alarm_id, 6, 9, 15, 5, 5),
         ])
         layout = layouts["maintenance"]
         get = lambda title: find(widgets, layout, title)
@@ -549,11 +553,11 @@ def refresh(path):
         get = lambda title: find(widgets, layout, title)
         grid(layout, [
             (get("Điều hướng"), 0, 0, 24, 1, 1),
-            (get("Độ ẩm đất theo chậu"), 1, 0, 15, 6, 6),
-            (get("Lịch sử bơm"), 1, 15, 9, 6, 5),
-            (get("Nhiệt độ từng chậu"), 7, 0, 12, 6, 5),
-            (get("Độ ẩm không khí từng chậu"), 7, 12, 12, 6, 5),
-            (fleet_chart, 13, 0, 24, 5, 5),
+            (get("Độ ẩm đất theo chậu"), 1, 0, 24, 7, 6),
+            (get("Nhiệt độ từng chậu"), 8, 0, 12, 6, 5),
+            (get("Độ ẩm không khí từng chậu"), 8, 12, 12, 6, 5),
+            (get("Lịch sử bơm"), 14, 0, 13, 6, 5),
+            (fleet_chart, 14, 13, 11, 6, 5),
         ])
 
     for state_name in ("node", "publicNode"):

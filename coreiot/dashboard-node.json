@@ -592,7 +592,7 @@
                       "smooth": false,
                       "lineType": "dashed",
                       "lineWidth": 2,
-                      "showPoints": true
+                      "showPoints": false
                     }
                   }
                 }
@@ -1544,7 +1544,7 @@
                       "smooth": false,
                       "lineType": "dashed",
                       "lineWidth": 2,
-                      "showPoints": true
+                      "showPoints": false
                     }
                   }
                 }
@@ -2447,7 +2447,7 @@
                       "smooth": false,
                       "lineType": "dashed",
                       "lineWidth": 2,
-                      "showPoints": true
+                      "showPoints": false
                     }
                   }
                 }
@@ -4108,10 +4108,10 @@
                     "showInLegend": true,
                     "type": "line",
                     "lineSettings": {
-                      "showLine": false,
+                      "showLine": true,
                       "smooth": false,
-                      "showPoints": true,
-                      "pointSize": 6
+                      "showPoints": false,
+                      "lineWidth": 1.5
                     }
                   }
                 },
