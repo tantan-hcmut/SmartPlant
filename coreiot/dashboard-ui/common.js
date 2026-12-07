@@ -60,7 +60,7 @@ function nodeLink(row, detail = isPublic ? "publicNode" : "node", path) {
 }
 function status(row) {
   if (lostFeed(row)) return ["offline", "sync_disabled", "Mất cập nhật"];
-  if (!isOnline(row)) return ["offline", "wifi_off", flagKnown(row.online) ? "Ngoại tuyến" : "Chờ số đo"];
+  if (!isOnline(row)) return ["offline", "wifi_off", flagKnown(row.online) || lastContact(row) > 0 ? "Ngoại tuyến" : "Chờ số đo"];
   if (isWatering(row)) return ["water", "water_drop", "Đang tưới"];
   if (needsCare(row)) return ["care", "warning", "Cần kiểm tra"];
   return ["normal", "sensors", "Trực tuyến"];
