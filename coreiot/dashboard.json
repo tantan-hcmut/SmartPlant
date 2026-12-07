@@ -1386,7 +1386,7 @@
                   "decimals": null,
                   "settings": {
                     "useCellContentFunction": true,
-                    "cellContentFunction": "return ({QUEUED:'Đang chờ',SKIPPED:'Đã bỏ qua',DOWNLOADING:'Đang tải gói',VERIFIED:'Đã xác minh gói',UPDATING:'Đang nạp',RESTARTING:'Đang khởi động lại',UPDATED:'Đã xác minh',REJECTED:'Không thể bắt đầu',FAILED:'Thất bại'})[value] || '—';"
+                    "cellContentFunction": "return ({QUEUED:\"Đang chờ\", SKIPPED:\"Đã bỏ qua\", DOWNLOADING:\"Đang tải gói\", VERIFIED:\"Đã xác minh gói\", UPDATING:\"Đang nạp\", VERIFYING:\"Đang kiểm tra ảnh\", RESTARTING:\"Chờ board xác nhận\", UPDATED:\"Đã xác minh\", UNCONFIRMED:\"Chưa xác minh\", REJECTED:\"Không thể bắt đầu\", FAILED:\"Thất bại\"})[String(value)] ?? \"—\";"
                   }
                 },
                 {
@@ -1408,6 +1408,15 @@
                   "settings": {
                     "useCellStyleFunction": true,
                     "cellStyleFunction": "return {'white-space':'normal','overflow-wrap':'break-word','min-width':'130px','line-height':'1.35'};"
+                  }
+                },
+                {
+                  "type": "timeseries",
+                  "name": "ota_source",
+                  "label": "Bắt đầu từ",
+                  "settings": {
+                    "useCellContentFunction": true,
+                    "cellContentFunction": "return ({board:\"Web board\", gateway:\"Gateway\", coreiot:\"Core IoT\"})[String(value)] ?? \"—\";"
                   }
                 }
               ]
@@ -2272,7 +2281,7 @@
                   "decimals": null,
                   "settings": {
                     "useCellContentFunction": true,
-                    "cellContentFunction": "return ({QUEUED:'Đang chờ',SKIPPED:'Đã bỏ qua',DOWNLOADING:'Đang tải gói',VERIFIED:'Đã xác minh gói',UPDATING:'Đang nạp',RESTARTING:'Đang khởi động lại',UPDATED:'Đã xác minh',REJECTED:'Không thể bắt đầu',FAILED:'Thất bại'})[value] || '—';"
+                    "cellContentFunction": "return ({QUEUED:\"Đang chờ\", SKIPPED:\"Đã bỏ qua\", DOWNLOADING:\"Đang tải gói\", VERIFIED:\"Đã xác minh gói\", UPDATING:\"Đang nạp\", VERIFYING:\"Đang kiểm tra ảnh\", RESTARTING:\"Chờ board xác nhận\", UPDATED:\"Đã xác minh\", UNCONFIRMED:\"Chưa xác minh\", REJECTED:\"Không thể bắt đầu\", FAILED:\"Thất bại\"})[String(value)] ?? \"—\";"
                   }
                 },
                 {
@@ -2294,6 +2303,15 @@
                   "settings": {
                     "useCellStyleFunction": true,
                     "cellStyleFunction": "return {'white-space':'normal','overflow-wrap':'break-word','min-width':'130px','line-height':'1.35'};"
+                  }
+                },
+                {
+                  "type": "timeseries",
+                  "name": "ota_source",
+                  "label": "Bắt đầu từ",
+                  "settings": {
+                    "useCellContentFunction": true,
+                    "cellContentFunction": "return ({board:\"Web board\", gateway:\"Gateway\", coreiot:\"Core IoT\"})[String(value)] ?? \"—\";"
                   }
                 }
               ]

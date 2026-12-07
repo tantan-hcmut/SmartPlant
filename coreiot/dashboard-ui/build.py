@@ -66,6 +66,13 @@ ANALYSIS_STATUS_LABEL = (
     'insufficient_bucket_samples:"Đang thu thập mẫu", invalid_reference_reading:"Thiếu mẫu đối chiếu"})'
     '[String(value)] ?? "—";'
 )
+OTA_STATUS_LABEL = (
+    'return ({QUEUED:"Đang chờ", SKIPPED:"Đã bỏ qua", DOWNLOADING:"Đang tải gói", '
+    'VERIFIED:"Đã xác minh gói", UPDATING:"Đang nạp", VERIFYING:"Đang kiểm tra ảnh", RESTARTING:"Chờ board xác nhận", '
+    'UPDATED:"Đã xác minh", UNCONFIRMED:"Chưa xác minh", REJECTED:"Không thể bắt đầu", '
+    'FAILED:"Thất bại"})[String(value)] ?? "—";'
+)
+OTA_SOURCE_LABEL = 'return ({board:"Web board", gateway:"Gateway", coreiot:"Core IoT"})[String(value)] ?? "—";'
 WINDOW_LABEL = (
     'const ms = Number(value); return ms > 0 ? new Date(ms).toLocaleString("vi-VN",'
     '{day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", timeZone:"Asia/Ho_Chi_Minh"}) : "—";'
@@ -443,6 +450,8 @@ def refresh(path):
                 config["settings"]["entityNameColumnTitle"] = "Chậu"
             if title == "Cập nhật firmware":
                 add_keys(widget, "version")
+                use_display_key(config, "ota_state", "Tiến độ OTA", OTA_STATUS_LABEL)
+                use_display_key(config, "ota_source", "Bắt đầu từ", OTA_SOURCE_LABEL)
                 keys = config["datasources"][0]["dataKeys"]
                 version = next(key for key in keys if key["name"] == "version")
                 keys.remove(version)
