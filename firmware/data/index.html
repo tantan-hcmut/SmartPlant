@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f6">
+  <title>SmartPlant Node</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/script.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="icon-drop" viewBox="0 0 24 24"><path d="M12 2.7C10.1 5.5 5 10.8 5 14.6a7 7 0 1 0 14 0C19 10.8 14 5.4 12 2.7Z"/><path d="M8.5 15.1a3.8 3.8 0 0 0 3.5 3.3"/></symbol>
+    <symbol id="icon-lamp" viewBox="0 0 24 24"><path d="M9.2 17.5v-1c0-.8-.4-1.4-1-2a6.4 6.4 0 1 1 7.6 0c-.6.6-1 1.2-1 2v1ZM9.5 20h5m-4 2h3"/></symbol>
+    <symbol id="icon-wifi" viewBox="0 0 24 24"><path d="M2 8a15.5 15.5 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-10.8 4a5.5 5.5 0 0 1 7.6 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
+    <symbol id="icon-system" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="3"/><rect x="9.3" y="9.3" width="5.4" height="5.4" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+    <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M20.7 3.5c-8 .3-14.5 3-14.5 9.2a5.7 5.7 0 0 0 5.9 5.9c5.6 0 8.4-5.2 8.6-15.1ZM3.4 21l11-11"/></symbol>
+    <symbol id="icon-temp" viewBox="0 0 24 24"><path d="M9 14V5a3 3 0 0 1 6 0v9a5.5 5.5 0 1 1-6 0Z"/><path d="M12 8v8.5m6-11h2m-2 4h2"/><circle cx="12" cy="17.8" r="1.1"/></symbol>
+    <symbol id="icon-forecast" viewBox="0 0 24 24"><path d="M3.5 5v13a1.5 1.5 0 0 0 1.5 1.5h15m-13-6 4-4 3.5 3.5L21 6m-5 .2h5V11"/></symbol>
+    <symbol id="icon-power" viewBox="0 0 24 24"><path d="M12 2v9m-5.1-6.1a8.4 8.4 0 1 0 10.2 0"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="icon-dismiss" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-mode" viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></symbol>
+  </svg>
+  <div class="shell">
+    <header class="mobile-header">
+      <a class="brand" href="#overview" aria-label="SmartPlant Node — Tổng quan">
+        <span class="brand-logo"><img width="32" height="32" alt="Core IoT" src="data:image/png;base64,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"></span>
+        <span>SmartPlant Node</span>
+      </a>
+      <button type="button" id="menu-open" aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg></button>
+    </header>
+    <aside id="sidebar" class="sidebar" aria-label="Thanh điều hướng">
+      <div class="drawer-heading"><strong>Điều hướng</strong><button type="button" id="menu-dismiss" aria-label="Đóng menu"><svg class="icon" aria-hidden="true"><use href="#icon-dismiss"/></svg></button></div>
+      <nav aria-label="Điều hướng chính">
+        <a href="#overview" data-page="overview" aria-label="Tổng quan" aria-current="page"><svg class="icon"><use href="#icon-grid"/></svg><span>Tổng quan</span></a>
+        <a href="#water" data-page="water" aria-label="Tưới"><svg class="icon"><use href="#icon-drop"/></svg><span>Tưới</span></a>
+        <a href="#display" data-page="display" aria-label="Hiển thị"><svg class="icon"><use href="#icon-lamp"/></svg><span>Hiển thị</span></a>
+        <a href="#network" data-page="network" aria-label="Kết nối"><svg class="icon"><use href="#icon-wifi"/></svg><span>Kết nối</span></a>
+        <a href="#update" data-page="update" aria-label="Hệ thống"><svg class="icon"><use href="#icon-system"/></svg><span>Hệ thống</span></a>
+      </nav>
+    </aside>
+    <button id="menu-backdrop" type="button" tabindex="-1" aria-label="Đóng menu"></button>
+    <main>
+      <header class="page-heading"><h1 id="page-title" tabindex="-1">Tổng quan</h1><div class="page-actions"><span class="mode-tag" id="overview-mode" aria-label="Chế độ hiện tại">—</span><a class="water-link" id="overview-water" href="#water"><svg class="icon" aria-hidden="true"><use href="#icon-drop"/></svg>Tưới</a><button class="global-stop" type="button" id="stop-active-pump" hidden>Tắt bơm</button></div></header>
+      <div id="app-error" class="notice" role="status" hidden></div>
+      <section id="overview" aria-label="Tổng quan">
+        <div class="metrics">
+          <article class="metric" data-series="temperature"><h2>Nhiệt độ</h2><strong id="temperature">—</strong><div class="metric-icon"><svg class="icon"><use href="#icon-temp"/></svg></div></article>
+          <article class="metric" data-series="humidity"><h2>Độ ẩm không khí</h2><strong id="humidity">—</strong><div class="metric-icon"><svg class="icon"><use href="#icon-drop"/></svg></div></article>
+          <article class="metric" data-series="soil"><h2>Độ ẩm đất</h2><strong id="soil-percent">—</strong><div class="metric-icon"><svg class="icon"><use href="#icon-leaf"/></svg></div></article>
+          <article class="metric" data-series="forecast"><h2>Dự báo đất <span>+60 phút</span></h2><strong id="forecast">—</strong><div class="metric-icon"><svg class="icon"><use href="#icon-forecast"/></svg></div><small id="forecast-note"></small></article>
+        </div>
+        <article class="panel chart-panel">
+          <header class="chart-heading"><h2>Diễn biến trong phiên</h2>
+            <div class="legend" aria-label="Chú giải biểu đồ"><span data-series="temperature">Nhiệt độ</span><span data-series="humidity">Ẩm không khí</span><span data-series="soil">Ẩm đất</span><span data-series="forecast">Dự báo</span></div>
+          </header>
+          <figure class="plot"><svg id="readings-chart" tabindex="0" role="img" aria-label="Nhiệt độ, độ ẩm không khí, độ ẩm đất từ khi mở trang và dự báo độ ẩm đất sau 60 phút. Dùng phím mũi tên để xem từng mẫu."></svg><figcaption id="chart-detail" role="status" hidden></figcaption></figure>
+          <p class="hint chart-note" id="history-note" role="status"></p>
+        </article>
+      </section>
+      <section id="water" class="water-layout" aria-label="Tưới" hidden>
+        <form class="panel pump-panel" id="pump-form">
+          <div class="section-head">
+            <h2>Máy bơm</h2>
+            <div class="pump-status"><span id="pump-state" role="status"></span><span id="pump-time" role="status"></span></div>
+          </div>
+          <fieldset class="pump-choice">
+            <legend>Cách tưới</legend>
+            <div class="pump-options">
+            <label><input type="radio" name="pumpControl" id="pump-free" value="manual" checked><span>Tự bật/tắt</span></label>
+            <label><input type="radio" name="pumpControl" id="pump-timed" value="timed"><span>Theo thời lượng</span></label>
+            </div>
+          </fieldset>
+          <div id="pump-duration-field" class="timer-field" hidden>
+            <label for="pump-duration">Thời lượng</label>
+            <div class="with-unit"><input type="number" id="pump-duration" aria-describedby="duration-error" inputmode="numeric" min="1" step="1" required disabled><span>giây</span></div>
+            <p id="duration-error" role="status" hidden></p>
+          </div>
+          <div class="pump-zone">
+            <button type="button" id="pump-toggle" aria-pressed="false" disabled><svg class="icon" aria-hidden="true"><use href="#icon-power"/></svg><span id="pump-label">Bật bơm</span></button>
+
+          </div>
+        </form>
+        <form class="panel" id="water-form">
+          <h2><label for="water-mode">Chế độ vận hành</label></h2>
+          <select id="water-mode" name="mode"><option value="manual">Thủ công</option><option value="auto">Tự động</option><option value="ai">Tự động có dự báo</option></select>
+          <div id="ai-info" hidden><p id="ai-status" class="hint"></p></div>
+          <fieldset id="auto-fields" class="form-section" hidden disabled><legend>Quy tắc tưới</legend>
+            <div class="field-grid">
+              <label>Ngưỡng khô (%)<input type="number" name="dryThreshold" required></label><label>Ngưỡng ẩm (%)<input type="number" name="wetThreshold" required></label>
+              <label>Thời gian tưới (giây)<input type="number" name="waterSeconds" required></label><label>Chờ ngấm (giây)<input type="number" name="soakSeconds" required></label>
+            </div>
+          </fieldset>
+          <footer><button type="submit" class="primary">Lưu chế độ</button></footer>
+        </form>
+      </section>
+      <section id="display" aria-label="Hiển thị" hidden>
+        <form class="panel" id="lights-form">
+            <h2>Đèn trên board</h2>
+            <div class="switch-list">
+              <label class="switch-row"><span><i class="led" id="single-current"></i>LED kết nối Wi-Fi và MQTT</span><input type="checkbox" name="singleLed" role="switch"></label>
+              <label class="switch-row"><span><i class="led" id="rgb-current"></i>LED RGB</span><input type="checkbox" name="rgbLed" role="switch"></label>
+            </div>
+            <div id="rgb-settings" hidden>
+            <label class="range-label">Độ sáng RGB <output id="brightness-value">—</output><input type="range" name="rgbBrightness"></label>
+            <fieldset class="form-section"><legend>Màu khi vận hành</legend><div class="palette" id="palette"></div></fieldset>
+            <fieldset class="form-section"><legend>Màu khi cập nhật</legend><div class="palette" id="ota-palette"></div></fieldset>
+            </div>
+            <footer><button type="submit" class="primary">Lưu đèn</button></footer>
+        </form>
+      </section>
+      <section id="network" class="network-layout" aria-label="Kết nối" hidden>
+        <div class="network-column">
+          <form class="panel" id="wifi-form">
+            <h2>Wi-Fi</h2>
+            <dl class="network-facts"><div><dt>Mạng hiện tại</dt><dd id="wifi-saved">—</dd></div><div><dt>IP trong LAN</dt><dd><a id="network-ip">—</a></dd></div></dl>
+            <label>Tên Wi-Fi 2,4 GHz<input name="ssid" autocomplete="off" spellcheck="false" required></label>
+            <label>Mật khẩu Wi-Fi<input type="password" name="wifiPassword" autocomplete="new-password"></label>
+            <label class="check"><input type="checkbox" name="openWifi">Wi-Fi mở</label>
+            <div id="network-feedback" class="notice" role="status" hidden></div>
+            <footer><button type="submit" class="primary">Kết nối Wi-Fi</button></footer>
+          </form>
+        </div>
+        <form class="panel" id="mqtt-form">
+          <h2>MQTT broker</h2><p class="quiet">Nhập IP LAN của máy chạy Mosquitto. Gateway tự nhận node khi cả hai kết nối cùng broker.</p>
+          <dl class="network-facts"><div><dt>Trạng thái</dt><dd id="mqtt-status">—</dd></div></dl>
+          <div class="host-fields"><label>Máy chủ<input name="brokerHost" autocomplete="off" spellcheck="false"></label><label>Cổng<input name="brokerPort" type="number" required></label></div>
+          <label>Tài khoản MQTT<input name="brokerUser" autocomplete="off"></label>
+          <label>Mật khẩu MQTT<input name="brokerPassword" type="password" autocomplete="new-password"></label>
+          <label class="check" id="clear-password" hidden><input name="clearBrokerPassword" type="checkbox" disabled>Xóa mật khẩu MQTT đã lưu</label>
+          <div id="mqtt-feedback" class="notice" role="status" hidden></div>
+          <footer><button type="submit" class="primary">Lưu MQTT</button></footer>
+        </form>
+      </section>
+      <section id="update" class="system-layout" aria-label="Hệ thống" hidden>
+        <form class="panel" id="ota-form">
+          <header class="section-head"><h2>Cập nhật firmware</h2><span class="hint" id="version"></span></header>
+          <label>Tệp firmware (.bin)<input id="ota-file" type="file" accept=".bin" required></label>
+          <p id="ota-note" class="hint" hidden>Mở IP LAN trên LCD hoặc kết nối vào Wi-Fi cài đặt để cập nhật.</p>
+          <progress id="ota-progress" value="0" max="100" aria-label="Tiến độ cập nhật" hidden></progress>
+          <p id="ota-feedback" class="notice" role="status" hidden></p>
+          <footer><button type="submit" class="primary" id="ota-submit" disabled>Cập nhật</button></footer>
+        </form>
+        <section class="panel reset-panel">
+          <h2>Đặt lại thiết bị</h2>
+          <div class="device-action"><p>Khởi động lại với cấu hình đang lưu.</p><button id="reboot-button" type="button">Khởi động lại</button></div>
+          <div class="device-action"><p>Khôi phục mọi cấu hình và mở lại Wi-Fi cài đặt.</p><button id="factory-reset-button" type="button" class="danger">Khôi phục cài đặt gốc</button></div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <dialog id="save-result" aria-labelledby="save-title" aria-describedby="save-detail">
+    <form method="dialog"><h2 id="save-title"></h2><p id="save-detail" hidden></p><footer><button type="submit" class="primary" autofocus>Đóng</button></footer></form>
+  </dialog>
+  <dialog id="confirm-action" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2><p id="confirm-description"></p>
+      <footer><button type="submit" value="cancel" autofocus>Hủy</button><button type="submit" class="danger" id="confirm-submit" value="accept"></button></footer>
+    </form>
+  </dialog>
+</body>
+</html>
