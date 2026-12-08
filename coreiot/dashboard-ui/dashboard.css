@@ -28,6 +28,10 @@
 .sp-back{border-radius:7px;padding:5px 8px;margin-inline-start:-8px}
 
 .sp-shell{height:100%;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:#fff;container-type:inline-size}
+.sp-readonly-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;color:#38534a}
+.sp-readonly-controls button:disabled{display:flex;align-items:center;gap:9px;min-width:0;min-height:38px;padding:5px 12px;border:1px solid #d7e2d8;border-radius:10px;background:#f0f5ef;color:inherit;font:600 14px/1.35 system-ui,sans-serif;text-align:left;opacity:1;cursor:not-allowed}
+.sp-readonly-label{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;white-space:nowrap;color:#496154;font-weight:500}
+.sp-readonly-label .sp-icon{font-size:15px}
 .sp-garden-scene,.sp-plant-head{isolation:isolate;position:relative;flex:1;min-height:0}
 .sp-garden-scene{overflow:hidden;border-radius:17px;background:linear-gradient(180deg,#afd5e6,#e3f5ef 59%,#d5e5b7)}
 .sp-hero-copy{position:absolute;z-index:2;top:7%;left:clamp(14px,3%,42px);max-width:44%}
