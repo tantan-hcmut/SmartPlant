@@ -2,6 +2,10 @@ const view = ctx.settings.statusView;
 const row = rows[0] || {};
 const live = rows.filter(isOnline);
 const online = isOnline(row);
+const render = figures => '<section class="sp-status" aria-label="' + escape(ctx.settings.statusTitle) + '">' +
+  figures.map(([symbol, title, value, tone]) =>
+    '<div class="sp-status-item"><span class="sp-icon-tile sp-' + tone + '">' + icon(symbol) +
+    '</span><div><span>' + title + '</span><strong>' + value + '</strong></div></div>').join("") + '</section>';
 const mode = {manual:"Thủ công", auto:"Tự động", ai:"Có dự báo"}[row.mode] || "—";
 const version = row.version ? escape(row.version) : "—";
 const otaBusy = ["QUEUED", "DOWNLOADING", "VERIFIED", "UPDATING", "RESTARTING"];
@@ -46,8 +50,4 @@ const alternatives = {
     ["shield","Chặn tưới do AI",guard,flag(row.aiPaused) ? "care" : "normal"],
   ],
 };
-const figures = alternatives[view] || fleet;
-return '<section class="sp-status" aria-label="' + escape(ctx.settings.statusTitle) + '">' +
-  figures.map(([symbol, title, value, tone]) =>
-    '<div class="sp-status-item"><span class="sp-icon-tile sp-' + tone + '">' + icon(symbol) +
-    '</span><div><span>' + title + '</span><strong>' + value + '</strong></div></div>').join("") + '</section>';
+return render(alternatives[view] || fleet);
