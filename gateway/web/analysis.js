@@ -1,3 +1,5 @@
+import {pager} from "./pager.js";
+
 const id = name => document.getElementById(name);
 const outcomes = {normal:"Bình thường", anomaly:"Bất thường", unscored:"Chưa chấm điểm"};
 export const analysisReasons = {
@@ -9,6 +11,7 @@ export const analysisReasons = {
 };
 const scoreFormat = new Intl.NumberFormat("vi-VN", {maximumFractionDigits:3});
 const hourFormat = new Intl.DateTimeFormat("vi-VN", {hour:"2-digit", minute:"2-digit"});
+const statusDateFormat = new Intl.DateTimeFormat("vi-VN", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
 const when = value => new Date(value).toLocaleString("vi-VN");
 const hour = value => hourFormat.format(value);
 const scoreText = score => Number.isFinite(score) ? scoreFormat.format(score) : "—";
@@ -45,25 +48,15 @@ function populate(container, state, build) {
 }
 
 function distribution(counts) {
-  const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
-  const bar = tag("div", undefined, "outcome-bar");
-  bar.setAttribute("aria-hidden", "true");
   const legend = tag("ul", undefined, "outcome-legend");
   for (const [name, label] of Object.entries(outcomes)) {
     const count = counts[name] || 0;
-    if (count) {
-      const segment = tag("span");
-      segment.dataset.outcome = name;
-      segment.style.flexGrow = String(count);
-      bar.append(segment);
-    }
     const item = tag("li");
     item.dataset.outcome = name;
     item.append(tag("span", label), tag("strong", count));
     legend.append(item);
   }
-  bar.hidden = total === 0;
-  return [bar, legend];
+  return [legend];
 }
 
 function renderStatus(nodes) {
@@ -75,23 +68,29 @@ function renderStatus(nodes) {
   }));
   populate(id("latest-analysis"), summary, () => summary.map(node => {
     const item = tag("li");
-    const header = tag("div", undefined, "row");
-    header.append(link(node.id, "#nodes/" + node.id));
-    if (node.ai) header.append(badge(node.ai));
-    item.append(header);
+    item.append(link(node.id, "#analysis/" + node.id));
+    const result = tag("div", undefined, "analysis-result");
     if (node.ai) {
-      const detail = tag("p", when(node.ai.ts) + " · " +
-        (Number.isFinite(node.ai.score) ? "Điểm " + scoreText(node.ai.score) : analysisLabel(node.ai)));
-      item.append(detail);
+      result.append(badge(node.ai));
+      const detail = tag("span", statusDateFormat.format(node.ai.ts) +
+        (Number.isFinite(node.ai.score) ? " · " + scoreText(node.ai.score) + " điểm" : ""), "quiet");
+      detail.title = analysisLabel(node.ai);
+      result.append(detail);
+      if (!Number.isFinite(node.ai.score)) result.append(tag("small", analysisLabel(node.ai), "analysis-reason"));
+    } else {
+      result.append(tag("span", "Chưa có kết quả", "quiet"));
     }
+    item.append(result);
     const operation = !node.online ? "Ngoại tuyến" : node.paused ? "Tưới đang tạm dừng" :
       {manual:"Chế độ thủ công", auto:"Tưới tự động", ai:"Tưới tự động có dự báo"}[node.mode] || "Đang chờ trạng thái tưới";
-    item.append(tag("strong", operation, node.paused && node.online ? "hold-label" : ""));
-    if (node.forecast != null) item.append(tag("p", "Dự báo TinyML +60 phút: " + scoreText(node.forecast) + "%"));
+    const irrigation = tag("div");
+    irrigation.append(tag("span", operation, node.paused && node.online ? "hold-label" : ""));
+    if (node.forecast != null) irrigation.append(tag("small", "Dự báo +60 phút: " + scoreText(node.forecast) + "%", "analysis-reason"));
     if (node.online && node.paused) {
-      item.append(tag("p", node.dht === false ? "DHT20 lỗi. Cần thao tác để tiếp tục." :
-        "Tự tiếp tục sau hai cửa sổ bình thường liên tiếp."));
+      irrigation.append(tag("small", node.dht === false ? "DHT20 lỗi. Cần thao tác để tiếp tục." :
+        "Tự tiếp tục sau hai cửa sổ bình thường liên tiếp.", "analysis-reason"));
     }
+    item.append(irrigation);
     const actions = tag("div", undefined, "actions");
     if (node.ai) actions.append(link("Xem số đo", "#history/" + node.id + "/" + node.ai.ts));
     if (node.online && node.paused) {
@@ -100,7 +99,7 @@ function renderStatus(nodes) {
       button.dataset.resumeNode = node.id;
       actions.append(button);
     }
-    if (actions.childElementCount) item.append(actions);
+    item.append(actions);
     return item;
   }));
   id("latest-analysis-empty").hidden = Boolean(nodes.length);
@@ -152,22 +151,20 @@ function drawScores() {
 }
 
 export function renderAnalysis(data, nodes, selected) {
-  populate(id("analysis-scopes"), [selected, nodes.map(node => node.id)], () =>
-    [["", "Tất cả chậu"], ...nodes.map(node => [node.id, node.id])].map(([node, text]) => {
-      const item = link(text, node ? "#analysis/" + node : "#analysis");
-      if (node === selected) item.setAttribute("aria-current", "page");
-      return item;
-    }));
+  const scope = id("analysis-scopes");
+  populate(scope, nodes.map(node => node.id), () =>
+    [new Option("Tất cả chậu", ""), ...nodes.map(node => new Option(node.id, node.id))]);
+  scope.value = selected;
   const inScope = nodes.filter(node => !selected || node.id === selected);
   renderStatus(inScope);
   populate(id("analysis-distribution"), data.counts, () => distribution(data.counts));
   const {model} = data;
   id("analysis-threshold").textContent = "Ngưỡng " + scoreText(model.threshold);
-  id("analysis-method").textContent = `Mỗi ${model.lag_minutes} phút, Gateway so biến động nhiệt độ, ẩm không khí và ẩm đất giữa hai cửa sổ liên tiếp. Mỗi cửa sổ cần ít nhất ${model.minimum_bucket_samples} mẫu hợp lệ.`;
   const points = data.trend.filter(row => Number.isFinite(row.score));
   id("score-plot").hidden = !points.length;
-  id("analysis-trend-empty").hidden = Boolean(points.length);
-  id("analysis-trend-empty").textContent = inScope.length > 1 ? "Chọn một chậu để xem diễn biến điểm." : "Chưa có điểm trong 6 giờ qua.";
+  id("analysis-trend-empty").hidden = Boolean(points.length) || inScope.length !== 1;
+  id("analysis-trend-empty").textContent = "Chưa có điểm trong 6 giờ qua.";
+  id("analysis-trend-empty").parentElement.hidden = id("analysis-trend-empty").hidden && id("score-plot").hidden;
   if (points.length) {
     const peak = Math.max(...points.map(row => row.score / model.threshold), 1);
     const high = Math.max(2, Math.pow(10, Math.ceil(Math.log10(peak))));
@@ -176,7 +173,14 @@ export function renderAnalysis(data, nodes, selected) {
   } else {
     trend = null;
   }
-  populate(id("analysis-list"), data.results, () => data.results.map(row => {
+  updateAnalysisLog(data.results, selected + "|" + id("analysis-filters").value);
+  id("analysis-table").hidden = !data.results.length;
+  id("analysis-empty").hidden = Boolean(data.results.length);
+  id("analysis-empty").textContent = "Chưa có kết quả theo bộ lọc.";
+}
+
+const updateAnalysisLog = pager("analysis-pages", rows => {
+  populate(id("analysis-list"), rows, () => rows.map(row => {
     const entry = tag("tr");
     entry.insertCell().append(link(row.node, "#analysis/" + row.node));
     entry.insertCell().textContent = when(row.ts);
@@ -187,10 +191,7 @@ export function renderAnalysis(data, nodes, selected) {
     entry.insertCell().append(link("Chi tiết", "#analysis/" + row.node + "/" + row.ts));
     return entry;
   }));
-  id("analysis-table").hidden = !data.results.length;
-  id("analysis-empty").hidden = Boolean(data.results.length);
-  id("analysis-empty").textContent = "Chưa có kết quả theo bộ lọc.";
-}
+});
 
 export function renderAnalysisDetail({result, windows}) {
   const target = id("analysis-detail-body");

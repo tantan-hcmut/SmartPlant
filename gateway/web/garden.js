@@ -94,7 +94,6 @@ export function renderPositions(container, nodes, issue) {
     const header = document.createElement("header");
     header.append(heading, count);
     section.append(header, rows);
-    const lastSlot = Math.max(...[...beds.values()].flat().map(node => node.position.slot));
     for (const [bed, members] of [...beds.entries()].sort(([a], [b]) => a - b)) {
       const bedRow = document.createElement("div");
       bedRow.className = "garden-bed";
@@ -102,24 +101,17 @@ export function renderPositions(container, nodes, issue) {
       label.textContent = "Luống " + bed;
       const track = document.createElement("div");
       track.className = "garden-track";
-      const positions = new Map(members.map(node => [node.position.slot, node]));
-      for (let slot = 1; slot <= lastSlot; slot++) {
-        const node = positions.get(slot);
+      for (const node of members.sort((a, b) => a.position.slot - b.position.slot)) {
         const number = document.createElement("span");
         number.className = "garden-slot-number";
-        number.textContent = "Ô " + slot;
-        if (!node) {
-          number.classList.add("garden-slot-empty");
-          number.title = "Ô " + slot + " còn trống";
-          track.append(number);
-          continue;
-        }
+        number.textContent = "Ô " + node.position.slot;
         const link = document.createElement("a");
         link.href = "#nodes/" + node.id;
         const problem = issue(node);
-        link.dataset.status = problem?.kind || (node.state?.pump ? "water" : "online");
+        const watering = node.online && node.state?.pump;
+        link.dataset.status = !node.online ? "offline" : problem?.kind || (watering ? "water" : "online");
         link.title = [problem?.label, node.online && node.state?.pump ? "Đang tưới" : ""].filter(Boolean).join(" · ") || "Trực tuyến";
-        link.setAttribute("aria-label", [number.textContent, node.id, link.title].join(" · "));
+        link.setAttribute("aria-label", [positionLabel(node.position), node.id, link.title].join(" · "));
         link.append(number, document.createTextNode(node.id));
         track.append(link);
       }
