@@ -152,10 +152,15 @@
           <article class="metric forecast"><span>Dự báo đất +60 phút</span><strong id="forecast">—</strong><i aria-hidden="true">%</i><small id="forecast-status" hidden></small></article>
         </div>
         <article class="panel">
-          <div class="row"><h2>Lịch sử số đo</h2><select id="minutes" aria-label="Khoảng thời gian"><option value="30">30 phút</option><option value="120">2 giờ</option><option value="360">6 giờ</option></select></div>
-          <div class="legend" aria-label="Chú giải"><span class="temperature">Nhiệt độ</span><span class="humidity">Ẩm không khí</span><span class="soil">Ẩm đất</span><span class="forecast">Dự báo đất</span></div>
+          <div class="row"><h2>Lịch sử số đo</h2><select id="minutes" aria-label="Khoảng thời gian số đo"><option value="30">30 phút</option><option value="120">2 giờ</option><option value="360">6 giờ</option><option value="1440">24 giờ</option><option value="10080">7 ngày</option><option value="43200">30 ngày</option></select></div>
+          <div class="legend history-legend" id="history-legend" aria-label="Chuỗi số đo">
+            <button type="button" class="temperature" data-series="temperature" aria-pressed="true">Nhiệt độ</button>
+            <button type="button" class="humidity" data-series="humidity" aria-pressed="true">Ẩm không khí</button>
+            <button type="button" class="soil" data-series="soil" aria-pressed="true">Ẩm đất</button>
+            <button type="button" class="forecast" data-series="forecast" aria-pressed="true">Dự báo +60 phút</button>
+          </div>
           <div class="plot"><svg id="chart" role="img" aria-label="Biểu đồ nhiệt độ, độ ẩm không khí, độ ẩm đất và dự báo từ node"></svg><p id="empty-chart" class="empty">Chưa có số đo.</p></div>
-          <button class="secondary" type="button" id="download-history" disabled>Tải CSV</button>
+          <div class="row"><span class="quiet" id="history-chart-note"></span><button class="secondary" type="button" id="download-history" disabled>Tải CSV</button></div>
         </article>
       </section>
       <section id="water" class="view" hidden>
@@ -191,51 +196,63 @@
         <button class="secondary" id="resume-ai" type="button" hidden>Tiếp tục tưới tự động</button>
       </section>
       <section id="history" class="view" hidden>
-        <article class="panel row"><h2>Lịch sử toàn vườn</h2><label class="node">Chậu <select id="history-node"><option value="">Toàn vườn</option></select></label></article>
-        <article class="panel" id="fleet-history"><h2>Số đo trong 30 phút qua</h2><div id="fleet-history-rows"></div></article>
+        <form class="panel history-filter" id="history-filter">
+          <label>Chậu<select id="history-node"><option value="">Toàn vườn</option></select></label>
+          <label>Khoảng thời gian<select id="history-window"><option value="360">6 giờ</option><option value="1440">24 giờ</option><option value="10080" selected>7 ngày</option><option value="43200">30 ngày</option><option value="custom">Tùy chọn</option></select></label>
+          <div id="history-custom" class="history-filter" hidden>
+            <label>Từ<input type="datetime-local" id="history-from"></label>
+            <label>Đến<input type="datetime-local" id="history-to"></label>
+            <button type="submit">Áp dụng</button>
+          </div>
+          <p id="history-filter-message" class="quiet" role="status" hidden></p>
+        </form>
+        <article class="panel" id="fleet-history"><div class="row"><h2>Số đo theo chậu</h2><span class="quiet" id="history-range-label"></span></div><div id="fleet-history-rows"></div></article>
         <article class="panel"><div class="row"><h2 id="operation-heading" tabindex="-1">Nhật ký vận hành</h2><div class="actions">
-          <label class="node">Sự kiện <select id="operation-kind"><option value="">Tất cả</option><option value="pump">Bật/tắt bơm</option></select></label>
-          <label class="node">Khoảng xem <select id="operation-window"><option value="30">30 phút</option><option value="120">2 giờ</option><option value="360" selected>6 giờ</option></select></label>
+          <label class="node">Sự kiện <select id="operation-kind"><option value="">Tất cả</option><option value="pump">Bật/tắt bơm</option><option value="water_trigger">Lý do tưới</option><option value="mode">Chế độ tưới</option><option value="ai_pause">Tạm dừng tưới</option><option value="ai_status">Trạng thái AI</option><option value="ota">Cập nhật firmware</option></select></label>
           <button id="export-operations" type="button" class="secondary" disabled>Xuất CSV</button>
-        </div></div><ul class="fleet-list" id="operation-list"></ul><p class="quiet" id="operation-empty" role="status"></p></article>
+        </div></div><ul class="fleet-list" id="operation-list"></ul><p class="quiet" id="operation-empty" role="status"></p>
+        <div class="actions history-pages" id="history-pages" hidden><button type="button" class="secondary" id="operations-previous">Trước</button><span id="operations-page"></span><button type="button" class="secondary" id="operations-next">Sau</button></div></article>
       </section>
       <section id="analysis" class="view" hidden>
-        <nav class="analysis-scopes" id="analysis-scopes" aria-label="Chọn chậu để phân tích"></nav>
-        <div class="fleet-panels analysis-main">
-          <article class="panel analysis-score">
-            <div class="row"><h2>Kết quả trong 6 giờ qua</h2><span id="analysis-threshold" class="chart-caption"></span></div>
-            <div id="analysis-distribution"></div>
-            <p class="quiet" id="analysis-method"></p>
+        <article class="panel analysis-main">
+          <div class="row">
+            <h2>Kết quả trong 6 giờ qua</h2>
+            <label class="node">Chậu <select id="analysis-scopes"><option value="">Tất cả chậu</option></select></label>
+          </div>
+          <div id="analysis-distribution"></div>
+          <section class="analysis-score">
             <section class="score-plot" id="score-plot" hidden>
-              <h3>Điểm bất thường theo thời gian</h3>
+              <div class="row"><h3>Điểm bất thường theo thời gian</h3><span id="analysis-threshold" class="chart-caption"></span></div>
               <svg id="analysis-chart" role="img" aria-label="Điểm trước và sau ngưỡng bất thường theo thời gian"></svg>
               <p class="chart-caption">Trục dọc biểu thị điểm so với ngưỡng, theo thang log.</p>
             </section>
             <p id="analysis-trend-empty" class="quiet" hidden></p>
-          </article>
-          <article class="analysis-status">
-            <h2>Trạng thái từng chậu</h2>
+          </section>
+          <section class="analysis-status" aria-labelledby="analysis-status-heading">
+            <h3 id="analysis-status-heading">Lần phân tích gần nhất</h3>
             <ul id="latest-analysis"></ul>
             <p class="quiet" id="latest-analysis-empty">Chưa có chậu để phân tích.</p>
-          </article>
-        </div>
+          </section>
+        </article>
         <article class="panel analysis-detail" id="analysis-detail" hidden>
           <div class="row"><h2 id="analysis-detail-heading" tabindex="-1">Chi tiết lần phân tích</h2><a class="utility-link" id="analysis-history-link">Lịch sử số đo <span aria-hidden="true">↗</span></a></div>
           <div id="analysis-detail-body"></div>
         </article>
         <article class="panel analysis-log">
-          <div class="row"><h2>Nhật ký phân tích</h2><span class="chart-caption">Tối đa 100 kết quả gần nhất theo bộ lọc</span></div>
-          <div class="chart-switch" id="analysis-filters" aria-label="Lọc kết quả">
-            <button type="button" aria-pressed="true" data-outcome="">Tất cả</button>
-            <button type="button" aria-pressed="false" data-outcome="normal">Bình thường</button>
-            <button type="button" aria-pressed="false" data-outcome="anomaly">Bất thường</button>
-            <button type="button" aria-pressed="false" data-outcome="unscored">Chưa chấm điểm</button>
+          <div class="row"><h2>Nhật ký phân tích</h2>
+            <label class="node">Kết quả <select id="analysis-filters">
+              <option value="">Tất cả</option>
+              <option value="anomaly">Bất thường</option>
+              <option value="normal">Bình thường</option>
+              <option value="unscored">Chưa chấm điểm</option>
+            </select></label>
           </div>
           <div class="fleet-table-scroll"><table class="fleet-table" id="analysis-table" hidden>
             <thead><tr><th scope="col">Chậu</th><th scope="col">Kết thúc cửa sổ</th><th scope="col">Kết quả</th><th scope="col">Điểm</th><th scope="col">Thao tác</th></tr></thead>
             <tbody id="analysis-list"></tbody>
           </table></div>
           <p class="quiet" id="analysis-empty">Đang tải kết quả.</p>
+          <div class="actions history-pages" id="analysis-pages" hidden><button type="button" class="secondary">Trước</button><span aria-live="polite"></span><button type="button" class="secondary">Sau</button></div>
         </article>
       </section>
       <section id="admin" class="view" hidden>
@@ -274,7 +291,9 @@
       </section>
       <section id="alerts" class="view" hidden>
         <article class="panel"><div class="row"><h2>Chậu cần xử lý</h2><label class="node">Chậu <select id="alert-filter"><option value="">Tất cả chậu</option></select></label></div><p class="quiet" id="no-current-issues">Không có chậu cần xử lý.</p><ul id="current-issues" class="fleet-list"></ul></article>
-        <article class="panel"><h2>Lịch sử bất thường AI</h2><p class="quiet" id="no-alerts">Chưa ghi nhận cảnh báo.</p><ul id="alert-list" class="fleet-list"></ul></article>
+        <article class="panel"><h2>Lịch sử bất thường AI</h2><p class="quiet" id="no-alerts">Chưa ghi nhận cảnh báo.</p><ul id="alert-list" class="fleet-list"></ul>
+          <div class="actions history-pages" id="alert-pages" hidden><button type="button" class="secondary">Trước</button><span aria-live="polite"></span><button type="button" class="secondary">Sau</button></div>
+        </article>
       </section>
       <section id="network" class="view connections" hidden>
         <form class="panel connection-form" data-connection="mqtt">

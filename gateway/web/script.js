@@ -1,13 +1,15 @@
 import {api} from "./api.js";
 import {confirmAction, notice, showResult} from "./dialogs.js";
 import {bindFirmwareUpdate} from "./firmware-update.js";
-import {downloadOperationCsv, operationLabel} from "./operation-history.js";
+import {operationLabel} from "./operation-history.js";
+import {pager} from "./pager.js";
 import {analysisLabel, analysisReasons, renderAnalysis, renderAnalysisDetail} from "./analysis.js";
 import {drawFleetChart, renderForecastComparison, renderSoilHeatmap} from "./fleet-chart.js";
 import {fillPositionFields, positionLabel, readPosition, renderPositions, updatePositionFields} from "./garden.js";
 
 const id = name => document.getElementById(name);
 const series = ["temperature", "humidity", "soil", "forecast"];
+const hiddenSeries = new Set();
 const labels = {
   overview:"Toàn hệ thống", nodes:"Thiết bị", history:"Lịch sử", analysis:"Phân tích AI",
   alerts:"Cảnh báo", updates:"Cập nhật firmware", network:"Kết nối"
@@ -65,8 +67,16 @@ function route() {
   id("batch-update-form").hidden = ui.view === "update";
   id("update-form").hidden = ui.view !== "update";
   id("history-node").value = withHistory ? next : "";
-  if (section === "history") id("operation-kind").value = pumpHistory ? "pump" : "";
-  if (pumpHistory) id("operation-window").value = "360";
+  if (section === "history") {
+    operationPage = 1;
+    operationRange = null;
+    if (pumpHistory) id("operation-kind").value = "pump";
+  }
+  const telemetry = id("telemetry");
+  const previousPanel = withHistory ? id("history-filter") : id("nodes");
+  if (telemetry.previousElementSibling !== previousPanel) previousPanel.after(telemetry);
+  id("minutes").hidden = withHistory;
+  telemetry.classList.toggle("history-telemetry", withHistory);
   if (ui.view === "update") {
     id("update-node").value = next;
     const device = ui.nodes.find(item => item.id === next);
@@ -511,19 +521,77 @@ for (const form of connectionForms) form.addEventListener("submit", async event 
 });
 
 let historyTicket = 0;
-let operationRows = [];
-function drawOperations(events) {
-  operationRows = events.map(row => ({...row, label:operationLabel(row)})).filter(row => row.label);
+const updateAlertList = pager("alert-pages", alerts => {
+  replaceRows(id("alert-list"), alerts.map(row => {
+    const entry = deviceRow(row.node, row.score == null ? analysisReasons[row.status] || row.status :
+      "Biến động bất thường · " + number(row.score, "") + " điểm", time(row.ts));
+    const history = document.createElement("a");
+    history.className = "text-link";
+    history.href = "#analysis/" + row.node + "/" + row.ts;
+    history.textContent = "Xem phân tích";
+    entry.append(history);
+    return entry;
+  }));
+});
+let operationPage = 1;
+let operationRange = null;
+let customHistoryRange = null;
+const dayMs = 24 * 60 * 60 * 1000;
+function historyQuery() {
+  if (ui.historyEnd) return new URLSearchParams({minutes:id("minutes").value, end:ui.historyEnd});
+  if (id("history-window").value === "custom") {
+    return customHistoryRange && new URLSearchParams(customHistoryRange);
+  }
+  return new URLSearchParams({minutes:id("history-window").value});
+}
+
+function changeHistoryFilter() {
+  operationPage = 1;
+  operationRange = null;
+  requestHistory();
+}
+
+function drawOperations({events, page, hasMore}) {
+  const operationRows = events.map(row => ({...row, label:operationLabel(row) || row.kind}));
   const rows = operationRows.map(row => deviceRow(row.node, row.label, time(row.ts)));
   replaceRows(id("operation-list"), rows);
   id("operation-empty").textContent = rows.length ? "" : "Chưa có sự kiện trong khoảng đã chọn.";
   id("export-operations").disabled = !rows.length;
+  id("history-pages").hidden = page === 1 && !hasMore;
+  id("operations-previous").disabled = page === 1;
+  id("operations-next").disabled = !hasMore;
+  id("operations-page").textContent = "Trang " + page;
 }
 
-id("operation-window").onchange = requestHistory;
-id("operation-kind").onchange = requestHistory;
+id("history-window").onchange = () => {
+  id("history-custom").hidden = id("history-window").value !== "custom";
+  id("history-filter-message").hidden = true;
+  if (ui.historyEnd && id("history-custom").hidden) location.hash = "history/" + ui.selected;
+  else if (customHistoryRange || id("history-custom").hidden) changeHistoryFilter();
+};
+id("history-filter").onsubmit = event => {
+  event.preventDefault();
+  const start = new Date(id("history-from").value).getTime();
+  const end = new Date(id("history-to").value).getTime();
+  const valid = Number.isFinite(start) && Number.isFinite(end) && start < end && end <= Date.now() &&
+    end - start <= 32 * dayMs;
+  const feedback = id("history-filter-message");
+  feedback.hidden = valid;
+  feedback.textContent = "Chọn khoảng tối đa 32 ngày, với mốc kết thúc không sau hiện tại.";
+  if (!valid) return;
+  customHistoryRange = {start, end};
+  if (ui.historyEnd) location.hash = "history/" + ui.selected;
+  else changeHistoryFilter();
+};
+id("operation-kind").onchange = changeHistoryFilter;
+id("operations-previous").onclick = () => { if (operationPage > 1) { operationPage--; requestHistory(); } };
+id("operations-next").onclick = () => { operationPage++; requestHistory(); };
 id("export-operations").onclick = () => {
-  downloadOperationCsv(operationRows);
+  if (!operationRange) return;
+  const query = new URLSearchParams(operationRange);
+  query.delete("page");
+  query.set("format", "csv");
+  location.assign("/api/operations?" + query);
 };
 
 async function requestHistory() {
@@ -531,13 +599,23 @@ async function requestHistory() {
   const selected = ui.selected;
   try {
     id("fleet-history").hidden = Boolean(selected);
+    let rangeQuery;
     if (ui.view === "history") {
-      const query = new URLSearchParams({minutes:id("operation-window").value});
+      rangeQuery = historyQuery();
+      if (!rangeQuery) return;
+      const query = new URLSearchParams(operationPage > 1 && operationRange ?
+        {start:operationRange.start, end:operationRange.end} : rangeQuery);
       if (selected) query.set("node", selected);
       if (id("operation-kind").value) query.set("kind", id("operation-kind").value);
-      const {events} = await api("/api/operations?" + query);
+      query.set("page", operationPage);
+      const data = await api("/api/operations?" + query);
       if (ticket !== historyTicket) return;
-      drawOperations(events);
+      query.delete("minutes");
+      query.set("start", data.start);
+      query.set("end", data.end);
+      operationRange = Object.fromEntries(query);
+      rangeQuery = new URLSearchParams({start:data.start, end:data.end});
+      drawOperations(data);
     }
     if (ui.view === "overview") {
       if (!ui.nodes.length) return;
@@ -575,18 +653,9 @@ async function requestHistory() {
       const {alerts} = await api("/api/alerts" + (filter ? "?node=" + filter : ""));
       if (ticket !== historyTicket) return;
       id("no-alerts").hidden = alerts.length > 0;
-      replaceRows(id("alert-list"), alerts.map(row => {
-        const entry = deviceRow(row.node, row.score == null ? analysisReasons[row.status] || row.status :
-          "Biến động bất thường · " + number(row.score, "") + " điểm", time(row.ts));
-        const history = document.createElement("a");
-        history.className = "text-link";
-        history.href = "#analysis/" + row.node + "/" + row.ts;
-        history.textContent = "Xem phân tích";
-        entry.append(history);
-        return entry;
-      }));
+      updateAlertList(alerts, filter);
     } else if (ui.view === "history" && !selected) {
-      const {nodes} = await api("/api/history");
+      const {nodes, start, end} = await api("/api/history?" + rangeQuery);
       if (ticket !== historyTicket) return;
       const rows = nodes.map(node => {
         const range = node.lowest_soil == null ? "" :
@@ -600,13 +669,14 @@ async function requestHistory() {
         return row;
       });
       replaceRows(id("fleet-history-rows"), rows);
-      if (!rows.length) id("fleet-history-rows").textContent = "Chưa có số đo trong 30 phút qua.";
+      id("history-range-label").textContent = time(start) + " – " + time(end);
+      if (!rows.length) id("fleet-history-rows").textContent = "Chưa có số đo trong khoảng đã chọn.";
     } else if (selected && ["telemetry","history"].includes(ui.view)) {
-      const {samples, end} = await api("/api/nodes/" + selected + "/history?minutes=" + id("minutes").value +
-        (ui.historyEnd ? "&end=" + ui.historyEnd : ""));
+      const query = rangeQuery ?? new URLSearchParams({minutes:id("minutes").value});
+      const {samples, start, end, bucket} = await api("/api/nodes/" + selected + "/history?" + query);
       if (ticket !== historyTicket) return;
       ui.samples = samples;
-      ui.plotEnd = end;
+      ui.plotRange = {start, end, bucket};
       draw();
     }
   } catch (error) {
@@ -623,8 +693,11 @@ function draw() {
   const width = chart.clientWidth, height = chart.clientHeight;
   if (!width || !height) return;
   const samples = ui.samples;
+  const shownSeries = series.filter(key => !hiddenSeries.has(key));
   id("download-history").disabled = !samples.length;
-  id("empty-chart").hidden = samples.some(row => series.some(key => Number.isFinite(row[key])));
+  const empty = id("empty-chart");
+  empty.hidden = samples.some(row => shownSeries.some(key => Number.isFinite(row[key])));
+  empty.textContent = shownSeries.length ? "Chưa có số đo cho các mục đã chọn." : "Bật một mục trong chú giải để xem số đo.";
   const ns = "http://www.w3.org/2000/svg";
   const parts = document.createDocumentFragment();
   const add = (type, attrs, value) => {
@@ -634,7 +707,11 @@ function draw() {
     parts.append(el);
   };
   const left = 34, right = width - 35, top = 24, bottom = height - 30;
-  const end = ui.plotEnd || Date.now(), start = end - +id("minutes").value * 60000;
+  const {start, end, bucket} = ui.plotRange ?? {start:Date.now() - 30 * 60 * 1000, end:Date.now(), bucket:0};
+  id("history-chart-note").textContent = bucket ? "Trung bình mỗi " + Math.round(bucket / 60000) + " phút" : "";
+  const intervals = samples.slice(1).map((sample, index) => sample.ts - samples[index].ts)
+    .filter(interval => interval > 0).sort((a,b) => a-b);
+  const maxGap = Math.max(45000, bucket * 3, (intervals[Math.floor(intervals.length / 2)] || 0) * 3);
   const temps = samples.map(row => row.temperature).filter(Number.isFinite);
   const min = temps.length ? Math.floor(Math.min(...temps)/5)*5 : 0;
   const max = temps.length ? Math.max(min+5,Math.ceil(Math.max(...temps)/5)*5) : 5;
@@ -648,14 +725,20 @@ function draw() {
     text(left-5, y(pct)+4, pct, "end");
     text(right+5, y(pct)+4, Number((min+pct/100*(max-min)).toFixed(1)), "start");
   }
-  text(left, height-6, time(start,true), "start");
-  text(right, height-6, time(end,true), "end");
-  for (const key of series) {
+  const dateLabels = end - start >= dayMs;
+  const tickCount = width > 600 ? 4 : 2;
+  for (let i = 0; i <= tickCount; i++) {
+    const ts = start + (end - start) * i / tickCount;
+    const label = dateLabels ? new Date(ts).toLocaleString("vi-VN",
+      {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}) : time(ts, true);
+    text(x(ts), height-6, label, i === 0 ? "start" : i === tickCount ? "end" : "middle");
+  }
+  for (const key of shownSeries) {
     let d = "", last = null;
     for (const row of samples) {
       if (!Number.isFinite(row[key])) { last = null; continue; }
       const pct = key === "temperature" ? (row[key]-min)/(max-min)*100 : row[key];
-      d += (last && row.ts-last.ts<45000 ? "L" : "M") + x(row.ts).toFixed(1) + "," + y(pct).toFixed(1);
+      d += (last && row.ts-last.ts<=maxGap ? "L" : "M") + x(row.ts).toFixed(1) + "," + y(pct).toFixed(1);
       last = row;
     }
     add("path", {d, fill:"none", stroke:"var(--" + key + ")", "stroke-width":2, "stroke-dasharray":key === "forecast" ? "6 4" : ""});
@@ -717,25 +800,28 @@ id("node").onchange = () => {
 };
 id("node-filter").onchange = dashboard;
 id("alert-filter").onchange = requestHistory;
-id("analysis-filters").addEventListener("click", event => {
-  const button = event.target.closest("[data-outcome]");
-  if (!button) return;
-  analysisOutcome = button.dataset.outcome;
-  for (const filter of event.currentTarget.children) filter.setAttribute("aria-pressed", String(filter === button));
+id("analysis-scopes").onchange = event => {
+  location.hash = event.target.value ? "analysis/" + event.target.value : "analysis";
+};
+id("analysis-filters").onchange = event => {
+  analysisOutcome = event.target.value;
   requestHistory();
-});
+};
 id("history-node").onchange = () => { location.hash = "history/" + id("history-node").value; };
 id("minutes").onchange = requestHistory;
+id("history-legend").onclick = event => {
+  const button = event.target.closest("button[data-series]");
+  if (!button) return;
+  const key = button.dataset.series;
+  if (hiddenSeries.has(key)) hiddenSeries.delete(key);
+  else hiddenSeries.add(key);
+  button.setAttribute("aria-pressed", String(!hiddenSeries.has(key)));
+  draw();
+};
 id("download-history").onclick = () => {
-  if (!ui.samples.length) return;
-  const csv = ["time,temperature_c,air_rh_pct,soil_pct,forecast_pct",
-    ...ui.samples.map(row => [new Date(row.ts).toISOString(), ...series.map(key => row[key] ?? "")].join(","))].join("\n");
-  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = ui.selected + "-history.csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (!ui.samples.length || !ui.plotRange) return;
+  const {start, end} = ui.plotRange;
+  location.assign("/api/nodes/" + ui.selected + "/history?" + new URLSearchParams({start,end,format:"csv"}));
 };
 id("pump-form").onsubmit = event => event.preventDefault();
 id("pump-options").onchange = controls;
