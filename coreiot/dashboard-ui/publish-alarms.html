@@ -1,0 +1,12 @@
+<section class="sp-dialog">
+  <mat-toolbar>Đồng bộ cảnh báo công khai</mat-toolbar>
+  <div mat-dialog-content>
+    <div *ngIf="name" class="sp-dialog-target"><mat-icon>notifications_active</mat-icon><strong>{{ name }}</strong></div>
+    <p *ngIf="ready">Chia sẻ thời điểm, loại, mức độ và trạng thái của cảnh báo qua Entity View của chậu.</p>
+    <p *ngIf="status" class="sp-dialog-note" role="status">{{ status }}</p>
+  </div>
+  <div mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="close()" [disabled]="working">Đóng</button>
+    <button mat-raised-button color="primary" type="button" (click)="publish()" [disabled]="working || !ready">Đồng bộ</button>
+  </div>
+</section>

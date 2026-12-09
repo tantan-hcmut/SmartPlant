@@ -52,6 +52,15 @@ ALARM_TABLE_CSS = """
 }
 """.strip()
 ALARM_TYPE_LABEL = (HERE / "alarm-label.js").read_text(encoding="utf-8")
+ALARM_KINDS = ("Dry soil", "Connection lost", "OTA failure", "Sensor fault", "AI anomaly")
+ALARM_SEVERITIES = ("CRITICAL", "MAJOR", "MINOR", "WARNING", "INDETERMINATE")
+ALARM_EVENT_KEYS = tuple(
+    "publicAlarm" + "".join(word.capitalize() for word in kind.split()) + status
+    for kind in ALARM_KINDS for status in ("Open", "Closed")
+)
+ALARM_PROTOCOL = "\n".join(f"const {key} = {json.dumps(value)};" for key, value in (
+    ("spAlarmKinds", ALARM_KINDS), ("spAlarmSeverities", ALARM_SEVERITIES), ("spAlarmEventKeys", ALARM_EVENT_KEYS),
+))
 TABLE_ICONS = {
     "Chậu trong vườn": "grass", "Danh sách chậu": "grass", "Các chậu được chia sẻ": "grass",
     "Cập nhật firmware": "system_update_alt", "Phân tích bất thường gần nhất": "fact_check",
@@ -96,9 +105,14 @@ def html_widget(widget, script):
 
 
 def dialog_assets(script, prefix=""):
-    shared = (HERE / "device-actions.js").read_text(encoding="utf-8") if script in {"ota", "pump", "forecast", "plant-admin"} else ""
-    if script == "plant-admin":
+    shared = (HERE / "device-actions.js").read_text(encoding="utf-8") if script in {"ota", "pump", "forecast", "plant-admin", "publish-alarms"} else ""
+    if script in {"plant-admin", "publish-alarms"}:
         shared += "\n" + (HERE / "public-view.js").read_text(encoding="utf-8")
+    if script == "publish-alarms":
+        event = (HERE / "publish-alarm-event.js").read_text(encoding="utf-8")
+        shared += "\n" + ALARM_PROTOCOL + "\nconst alarmEventScript = " + json.dumps(
+            ALARM_PROTOCOL.replace("const ", "var ") + "\n" + event
+        ) + ";\n"
     return {
         "customFunction": prefix + shared + "\n" + (HERE / f"{script}.js").read_text(encoding="utf-8"),
         "customHtml": (HERE / f"{script}.html").read_text(encoding="utf-8"),
@@ -123,7 +137,13 @@ def plant_management(widgets, table_id, button_template):
     table = widgets[table_id]["config"]
     name = table["settings"].setdefault("gatewayDeviceName", "SmartPlant Gateway")
     row_actions = table["actions"]["actionCellButton"]
-    actions = [plant_action("edit", "Sửa vị trí", "edit"), plant_action("delete", "Xóa thiết bị", "delete_outline")]
+    actions = [
+        plant_action("edit", "Sửa vị trí", "edit"),
+        plant_action("delete", "Xóa thiết bị", "delete_outline"),
+        {"id": str(uuid5(NAMESPACE_URL, "smartplant/publish-alarms")),
+         "type": "customPretty", "name": "Đồng bộ cảnh báo công khai", "icon": "sync",
+         "customResources": [], **dialog_assets("publish-alarms")},
+    ]
     managed = {action["id"] for action in actions}
     row_actions[:] = [action for action in row_actions if action["id"] not in managed] + actions
 
@@ -170,7 +190,7 @@ def grid(layout, positions):
 
 PUBLIC_GARDEN_TABS = (
     ("public", "Tổng quan"), ("publicPlants", "Chậu"), ("publicAnalysis", "Phân tích AI"),
-    ("publicHistory", "Lịch sử"), ("publicMaintenance", "Bảo trì"),
+    ("publicAlerts", "Cảnh báo"), ("publicHistory", "Lịch sử"), ("publicMaintenance", "Bảo trì"),
 )
 PUBLIC_NODE_TABS = (
     ("publicNode", "Tổng quan chậu"), ("publicNodeAi", "AI & tưới"),
@@ -181,7 +201,7 @@ PUBLIC_SERIES = {
     "dht_valid", "soil_valid", "soilStatus", "soil_alarm", "forecast_valid", "node_last_seen",
     "aiPaused", "aiStatus", "aiResult", "aiWindowEndedAt", "anomalyScore", "anomalyThreshold",
     "dryThreshold", "wetThreshold", "waterTrigger", "phase", "pumpActive", "event_pump_level",
-    "version", "ota_state", "ota_slot", "ota_source",
+    "version", "ota_state", "ota_slot", "ota_source", "publicAlarmArchive", *ALARM_EVENT_KEYS,
 }
 
 
@@ -259,6 +279,16 @@ def add_public_states(cfg, layouts, is_garden):
             key=lambda pos: (pos[1], pos[2]),
         )
 
+    def public_alarms(state, template, closed):
+        title = "Cảnh báo đã đóng" if closed else "Cảnh báo đang mở"
+        key = visual_widget(widgets, f"{state}-{'closed' if closed else 'open'}", template, "", title,
+                            ("publicAlarmArchive", *ALARM_EVENT_KEYS), script="public-alarms")
+        config = widgets[key]["config"]
+        config["actions"] = {}
+        config["settings"].update(spAlarmClosed=closed, spAlarmEventKeys=ALARM_EVENT_KEYS)
+        pick_columns(config, "publicAlarmArchive", *ALARM_EVENT_KEYS)
+        return key
+
     if is_garden:
         plots = find(widgets, layouts["public"], "Sơ đồ chậu công khai")
         widgets[plots]["config"]["settings"].pop("nodeDashboardPath", None)
@@ -273,6 +303,12 @@ def add_public_states(cfg, layouts, is_garden):
         risk = clone("analysis", "Nguy cơ khô trong 60 phút", shared)
         add_state("publicAnalysis", "Phân tích AI", PUBLIC_GARDEN_TABS, [
             (ai, 0, 0, 24, 5, 5), (risk, 5, 0, 24, 5, 5),
+        ])
+        template = find(widgets, layouts["public"], "Vườn SmartPlant")
+        active = public_alarms("publicAlerts", template, False)
+        closed = public_alarms("publicAlerts", template, True)
+        add_state("publicAlerts", "Cảnh báo", PUBLIC_GARDEN_TABS, [
+            (active, 0, 0, 24, 6, 7), (closed, 6, 0, 24, 7, 8),
         ])
         history_charts = [clone("history", title, shared) for title in (
             "Độ ẩm đất theo chậu", "Nhiệt độ từng chậu", "Độ ẩm không khí từng chậu", "Lịch sử bơm",
@@ -322,6 +358,9 @@ def add_public_states(cfg, layouts, is_garden):
             height = 2 if widget["typeFullFqn"] == "system.cards.markdown_card" else 5
             content.append((key, row, 0, 24, height, max(height, 3)))
             row += height
+        if state == "publicNodeHistory":
+            content.extend((public_alarms(state, public_scene, closed), row + index * 6, 0, 24, 6, 8)
+                           for index, closed in enumerate((False, True)))
         if state == "publicNodeConfig":
             content = with_readonly_controls(state, content, 2, (
                 ("tune", "Cấu hình"), ("system_update_alt", "Chọn gói OTA"),

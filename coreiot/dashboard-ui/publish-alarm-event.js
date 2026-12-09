@@ -1,0 +1,13 @@
+var match = msg.originator && msg.originator.entityType === "DEVICE" && msg.originator.id === targetDeviceId;
+var type = msg.type || "";
+var prefix = "SmartPlant · ";
+var kind = type.indexOf(prefix) === 0 ? spAlarmKinds.indexOf(type.slice(prefix.length)) : -1;
+var severity = spAlarmSeverities.indexOf(msg.severity);
+var created = Number(msg.createdTime);
+var cleared = Number(msg.clearTs) || 0;
+var acknowledged = msg.acknowledged === true || Number(msg.ackTs) > 0 ? 1 : 0;
+if (!match || kind < 0 || severity < 0 || !isFinite(created) || created <= 0) return [];
+var key = spAlarmEventKeys[kind * 2 + (cleared > 0 ? 1 : 0)];
+var values = {};
+values[key] = JSON.stringify([created, kind, severity, cleared, acknowledged]);
+return {msg: {ts: Date.now(), values: values}, metadata: {}, msgType: "POST_TELEMETRY_REQUEST"};
