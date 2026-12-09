@@ -48,7 +48,7 @@ const plant = '<div class="sp-plant-art" aria-hidden="true"' +
   '<div class="sp-falling"><i></i><i></i><i></i></div></div>';
 return '<section class="sp-shell sp-plant"><div class="sp-plant-head' + (watering ? " sp-flow" : "") + '">' +
   '<div class="sp-plant-intro"><header class="sp-plant-copy">' +
-  (isPublic ? '<a href="' + escape(returnPath) + '" class="sp-back">' + icon("arrow_back") +
+  (isPublic && !ctx.settings.spPublicNavigation ? '<a href="' + escape(returnPath) + '" class="sp-back">' + icon("arrow_back") +
     (ctx.settings.spSystemUrl ? "Toàn vườn" : "Danh sách chậu") + '</a>' : '') +
   '<h2>' + (identity(row) || "Chậu") +
   '</h2><div class="sp-pills">' + pill(...currentState) + (mode ? pill("ink", "tune", mode) : "") +

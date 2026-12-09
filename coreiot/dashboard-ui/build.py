@@ -168,6 +168,167 @@ def grid(layout, positions):
     }
 
 
+PUBLIC_GARDEN_TABS = (
+    ("public", "Tổng quan"), ("publicPlants", "Chậu"), ("publicAnalysis", "Phân tích AI"),
+    ("publicHistory", "Lịch sử"), ("publicMaintenance", "Bảo trì"),
+)
+PUBLIC_NODE_TABS = (
+    ("publicNode", "Tổng quan chậu"), ("publicNodeAi", "AI & tưới"),
+    ("publicNodeConfig", "Cấu hình & OTA"), ("publicNodeHistory", "Lịch sử chậu"),
+)
+PUBLIC_SERIES = {
+    "temperature", "humidity", "soil", "forecast", "online", "mode", "pump", "gardenPosition",
+    "dht_valid", "soil_valid", "soilStatus", "soil_alarm", "forecast_valid", "node_last_seen",
+    "aiPaused", "aiStatus", "aiResult", "aiWindowEndedAt", "anomalyScore", "anomalyThreshold",
+    "dryThreshold", "wetThreshold", "waterTrigger", "phase", "pumpActive", "event_pump_level",
+    "version", "ota_state", "ota_slot", "ota_source",
+}
+
+
+def add_public_states(cfg, layouts, is_garden):
+    widgets = cfg["widgets"]
+    shared = next(key for key, alias in cfg["entityAliases"].items()
+                  if alias["filter"]["type"] == "entityViewType")
+    nav_template = find(widgets, layouts["node"], "Điều hướng")
+    public_scene = find(widgets, layouts["publicNode"], "Trạng thái node hiện tại")
+    system_path = widgets[public_scene]["config"]["settings"].get("spSystemUrl")
+
+    def clone(state, title, alias=None, new_title=None):
+        source = find(widgets, layouts[state], title)
+        widget_id = str(uuid5(NAMESPACE_URL, f"smartplant/dashboard/public/{state}/{source}"))
+        widget = deepcopy(widgets[source])
+        widget["id"] = widget_id
+        config = widget["config"]
+        if new_title is not None:
+            config["title"] = new_title
+        config["actions"] = {}
+        for data_source in [*config.get("datasources", []), config.get("alarmSource")]:
+            if data_source is not None:
+                if alias is not None:
+                    data_source["entityAliasId"] = alias
+                if widget["typeFullFqn"] != "system.alarm_widgets.alarms_table":
+                    data_source["dataKeys"] = [
+                        key for key in data_source.get("dataKeys", [])
+                        if key["type"] == "timeseries" and key["name"] in PUBLIC_SERIES
+                    ]
+        if widget["typeFullFqn"] == "system.alarm_widgets.alarms_table":
+            config["searchPropagatedAlarms"] = True
+            config["alarmFilterConfig"]["searchPropagatedAlarms"] = True
+            config["settings"].update(allowAcknowledgment=False, allowClear=False,
+                                      allowAssign=False, allowAlarmDetails=False)
+        widgets[widget_id] = widget
+        return widget_id
+
+    def nav(state, entries, back=None):
+        widget_id = str(uuid5(NAMESPACE_URL, f"smartplant/dashboard/public-nav/{state}"))
+        widget = deepcopy(widgets[nav_template])
+        widget["id"] = widget_id
+        widget["config"]["settings"].update(current=state, entries=entries,
+                                             spSystemUrl=back, spPublicNavigation=True)
+        html_widget(widget, "navigation")
+        widgets[widget_id] = widget
+        return widget_id
+
+    def add_state(state, name, entries, content, back=None):
+        if state not in layouts:
+            layout = deepcopy(layouts["public"])
+            layout["widgets"] = {}
+            cfg["states"][state] = {"name": name, "root": False, "layouts": {"main": layout}}
+            layouts[state] = layout
+        grid(layouts[state], [(nav(state, entries, back), 0, 0, 24, 1, 2),
+                              *((key, row + 1, col, width, height, mobile)
+                                for key, row, col, width, height, mobile in content)])
+
+    def existing_content(state):
+        return [(key, pos["row"], pos["col"], pos["sizeX"], pos["sizeY"], pos["mobileHeight"])
+                for key, pos in layouts[state]["widgets"].items()
+                if widgets[key]["config"]["title"] != "Điều hướng"]
+
+    def with_readonly_controls(state, content, row, controls):
+        key = str(uuid5(NAMESPACE_URL, f"smartplant/dashboard/read-only/{state}"))
+        widget = deepcopy(widgets[nav_template])
+        widget["id"] = key
+        widget["config"].update(title="Thao tác chỉ xem", showTitle=False, datasources=[], actions={},
+                                settings={"controls": controls})
+        html_widget(widget, "readonly-controls")
+        widgets[key] = widget
+        return sorted(
+            [(key, row, 0, 24, 1, len(controls) + 1),
+             *((item, y + int(y >= row), col, width, height, mobile)
+               for item, y, col, width, height, mobile in content)],
+            key=lambda pos: (pos[1], pos[2]),
+        )
+
+    if is_garden:
+        plots = find(widgets, layouts["public"], "Sơ đồ chậu công khai")
+        widgets[plots]["config"]["settings"].pop("nodeDashboardPath", None)
+        overview = with_readonly_controls("public", existing_content("public"), 9, (
+            ("water_drop", "Tưới toàn vườn"), ("water_drop", "Dừng toàn vườn"),
+        ))
+        add_state("public", "Toàn vườn", PUBLIC_GARDEN_TABS, overview)
+        roster = find(widgets, layouts["public"], "Các chậu được chia sẻ")
+        add_state("publicPlants", "Chậu", PUBLIC_GARDEN_TABS,
+                  [(plots, 0, 0, 24, 3, 3), (roster, 3, 0, 24, 6, 6)])
+        ai = clone("analysis", "Kết quả AI theo chậu", shared)
+        risk = clone("analysis", "Nguy cơ khô trong 60 phút", shared)
+        add_state("publicAnalysis", "Phân tích AI", PUBLIC_GARDEN_TABS, [
+            (ai, 0, 0, 24, 5, 5), (risk, 5, 0, 24, 5, 5),
+        ])
+        history_charts = [clone("history", title, shared) for title in (
+            "Độ ẩm đất theo chậu", "Nhiệt độ từng chậu", "Độ ẩm không khí từng chậu", "Lịch sử bơm",
+        )]
+        add_state("publicHistory", "Lịch sử", PUBLIC_GARDEN_TABS, [
+            (key, index // 2 * 6, index % 2 * 12, 12, 6, 6)
+            for index, key in enumerate(history_charts)
+        ])
+        ota_status = clone("maintenance", "Trạng thái cập nhật", shared)
+        ota_table = clone("maintenance", "Cập nhật firmware", shared, "Trạng thái firmware")
+        maintenance = with_readonly_controls("publicMaintenance", [
+            (ota_status, 0, 0, 24, 2, 3), (ota_table, 2, 0, 24, 5, 5),
+        ], 2, (("system_update_alt", "Chọn gói OTA"),))
+        add_state("publicMaintenance", "Bảo trì", PUBLIC_GARDEN_TABS, maintenance)
+    else:
+        roster = find(widgets, layouts["public"], "Các chậu được chia sẻ")
+        table = deepcopy(widgets[find(widgets, layouts["default"], "Danh sách chậu")])
+        table["id"] = roster
+        config = table["config"]
+        config["title"] = config["settings"]["entitiesTitle"] = "Các chậu được chia sẻ"
+        config["datasources"][0]["entityAliasId"] = shared
+        for actions in config["actions"].values():
+            for action in actions:
+                action.update(targetDashboardStateId="publicNode", name="Mở chi tiết chậu")
+        widgets[roster] = table
+        add_state("public", "Chọn chậu", (("public", "Chậu"),), existing_content("public"), system_path)
+
+    widgets[public_scene]["config"]["settings"]["spPublicNavigation"] = True
+    back = None if is_garden else system_path
+    node_overview = with_readonly_controls("publicNode", existing_content("publicNode"), 8, (
+        ("water_drop", "Điều khiển bơm"), ("tune", "Cấu hình"),
+    ))
+    add_state("publicNode", "Chi tiết chậu", PUBLIC_NODE_TABS, node_overview, back)
+    charts = {
+        "publicNodeAi": ("AI & tưới", "nodeAi", ("Dự báo và quy tắc tưới",
+                                               "Phân tích bất thường gần nhất", "Điểm bất thường của chậu")),
+        "publicNodeConfig": ("Cấu hình & OTA", "nodeConfig", ("Trạng thái cài đặt", "Cập nhật firmware")),
+        "publicNodeHistory": ("Lịch sử chậu", "nodeHistory", ("Lịch sử số đo và dự báo",
+                                                            "Trạng thái bơm", "Lượt bật bơm")),
+    }
+    for state, (name, source, titles) in charts.items():
+        content = []
+        row = 0
+        for title in titles:
+            key = clone(source, title)
+            widget = widgets[key]
+            height = 2 if widget["typeFullFqn"] == "system.cards.markdown_card" else 5
+            content.append((key, row, 0, 24, height, max(height, 3)))
+            row += height
+        if state == "publicNodeConfig":
+            content = with_readonly_controls(state, content, 2, (
+                ("tune", "Cấu hình"), ("system_update_alt", "Chọn gói OTA"),
+            ))
+        add_state(state, name, PUBLIC_NODE_TABS, content, back)
+
+
 def frame(config, icon, color):
     config.update(showTitleIcon=True, titleIcon=icon, iconSize="21px", iconColor=color,
                   titleColor="#203e37", borderRadius="13px", dropShadow=False)
@@ -634,8 +795,10 @@ def refresh(path):
     if path.stem == "dashboard-node":
         for state_name, title in (("default", "Danh sách chậu"), ("public", "Các chậu được chia sẻ")):
             layout = layouts[state_name]
+            picker = find(widgets, layout, "Chọn chậu để theo dõi")
+            widgets[picker]["config"]["settings"]["spRedirectPublicPicker"] = state_name == "default"
             grid(layout, [
-                (find(widgets, layout, "Chọn chậu để theo dõi"), 0, 0, 24, 2, 3),
+                (picker, 0, 0, 24, 2, 3),
                 (find(widgets, layout, title), 2, 0, 24, 6, 6),
             ])
     for layout in layouts.values():
@@ -658,6 +821,7 @@ def refresh(path):
             else:
                 config["useDashboardTimewindow"] = True
 
+    add_public_states(cfg, layouts, path.stem == "dashboard")
     used = {key for layout in layouts.values() for key in layout["widgets"]}
     cfg["widgets"] = {key: widget for key, widget in widgets.items() if key in used}
     path.write_text(json.dumps(dashboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")

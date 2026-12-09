@@ -1,4 +1,8 @@
 const view = ctx.settings.statusView;
+if (isPublic && ctx.settings.spRedirectPublicPicker) {
+  location.replace(route([{id: "public", params: {}}]).replaceAll("&amp;", "&"));
+  return '<p class="sp-empty">Đang mở chế độ chỉ xem…</p>';
+}
 const row = rows[0] || {};
 const live = rows.filter(isOnline);
 const online = isOnline(row);
