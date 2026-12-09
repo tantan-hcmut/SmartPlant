@@ -1,13 +1,13 @@
 # Model SmartPlant
 
-| Model | Đầu vào | Đầu ra |
+| Model | Dữ liệu đầu vào | Đầu ra |
 | --- | --- | --- |
-| TinyML INT8 trên YOLO UNO | Ba đặc trưng xu hướng từ 13 khung độ ẩm đất cách nhau 10 phút | Dự báo độ ẩm đất sau 60 phút |
-| MinCovDet trên Gateway | Chênh lệch nhiệt độ, ẩm không khí và ẩm đất giữa hai cửa sổ 10 phút | Điểm Mahalanobis bình phương và kết quả bất thường |
+| TinyML INT8 | Xu hướng độ ẩm đất từ 13 khung liên tiếp cách nhau 10 phút | Độ ẩm đất dự báo sau 60 phút |
+| MinCovDet | Chênh lệch nhiệt độ, độ ẩm không khí và đất giữa hai cửa sổ 10 phút | Điểm Mahalanobis bình phương và kết quả bất thường |
 
-## Huấn luyện trên CPU
+## Huấn luyện
 
-Dùng Python 3.12 x64. Từ thư mục gốc của SmartPlant, chạy các lệnh sau.
+Từ thư mục gốc, dùng Python 3.12 x64.
 
 ```powershell
 py -3.12 -m venv .\ai_models\.venv
@@ -15,11 +15,12 @@ py -3.12 -m venv .\ai_models\.venv
 .\ai_models\.venv\Scripts\python.exe -B -m ai_models.train
 ```
 
-Dùng `--model tinyml` hoặc `--model gateway_ai` để chạy riêng. CLI tải các snapshot vào `ai_models/datasets/raw/`, kiểm tra SHA-256 và xuất model khi đạt tiêu chí đánh giá. [Dataset và các cột sử dụng](datasets/README.md)
+Dùng `--model tinyml` hoặc `--model gateway_ai` để huấn luyện riêng. Pipeline tải và kiểm tra SHA-256 của [dataset](datasets/README.md), đánh giá model rồi xuất kết quả vào `ai_models/artifacts/` khi đạt tiêu chí.
 
-## Tích hợp
+## Tích hợp và đánh giá
 
-1. **YOLO UNO**. Chép `artifacts/tinyml/soil_model_data.h` vào `firmware/include/` rồi build firmware. Tệp `soil_forecast_int8.tflite` dùng để kiểm tra đầu ra TFLite. Khi khởi động, các khung chưa lấy mẫu mang giá trị 0 và được thay dần bằng số đo.
-2. **Gateway**. Chép `gateway_anomaly.joblib` và `metadata.json` từ `artifacts/gateway_ai/` vào `gateway/model/` rồi khởi động lại Gateway. Model cần ít nhất hai mẫu hợp lệ trong mỗi cửa sổ. Lỗi cảm biến, thiếu mẫu hoặc tưới và chờ ngấm trả trạng thái chưa chấm điểm.
+1. Chép `artifacts/tinyml/soil_model_data.h` vào `firmware/include/`, rồi build theo [hướng dẫn firmware](../firmware/README.md).
+2. Chép `gateway_anomaly.joblib` và `metadata.json` từ `artifacts/gateway_ai/` vào `gateway/model/`, rồi khởi động lại [Gateway](../gateway/README.md).
+3. Đọc [chỉ số TinyML](artifacts/tinyml/metrics.json) và [chỉ số Gateway](artifacts/gateway_ai/metrics.json) để đối chiếu kết quả huấn luyện. Với board thực, đối chiếu dự báo với số đo sau 60 phút trên cùng chậu.
 
-Các báo cáo đánh giá nằm trong [TinyML metrics](artifacts/tinyml/metrics.json) và [Gateway metrics](artifacts/gateway_ai/metrics.json). TinyML đạt MAE 0,870 điểm phần trăm trên khoang kiểm tra Wageningen, so với 1,149 điểm khi giữ nguyên số đo. Tập kiểm tra Gateway thiếu nhãn đầy đủ để tính tỷ lệ báo sai. Với kit DHT20 và đầu dò hai chấu, dùng số đo của chính chậu để đối chiếu dự báo sau 60 phút và kiểm tra các đợt bất thường.
+TinyML khởi tạo các khung chưa có số đo bằng 0 và thay dần khi lấy mẫu. Gateway cần ít nhất hai mẫu hợp lệ mỗi cửa sổ. Trường hợp thiếu mẫu, lỗi cảm biến, đang tưới hoặc chờ ngấm được ghi là chưa chấm điểm.
