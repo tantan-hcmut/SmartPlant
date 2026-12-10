@@ -8,6 +8,7 @@
   document.addEventListener("DOMContentLoaded", () => { document.querySelector("#pair-node [name=code]").placeholder = pairCode; });
   const gardenLimits = {bed:24, slot:24, zone:40};
   const nodes = new Map();
+  const archived = new Map();
   const operations = [];
   const scores = [];
   const connections = {
@@ -26,6 +27,7 @@
       mode:mode[index % 3], dryThreshold:35, wetThreshold:58, waterSeconds:14, soakSeconds:60,
       manualSeconds:12, singleLed:true, rgbLed:true, rgbBrightness:30, colors:{...demo.colors},
     };
+    archived.delete(id);
     nodes.set(id, {
       id, index, position, online, reading, settings, revision:1, status:null, pumpUntil:0,
       state:{mode:settings.mode, untimedPump:true, available:online, pump:false,
@@ -60,7 +62,7 @@
   function readings(from, to, node, fixedStep = 0) {
     const step = fixedStep || Math.max(4 * minute, Math.ceil((to - from) / (300 * minute)) * minute);
     const lower = Math.max(from, now - 32 * 1440 * minute);
-    const upper = node.online ? to : Math.min(to, node.reading.ts);
+    const upper = Math.min(to, node.online ? Date.now() : node.reading.ts);
     const rows = [];
     for (let ts = Math.floor(lower / step) * step + step; ts <= upper; ts += step) {
       rows.push({ts, ...demo.readings(node.index, (ts - now) / minute)});
@@ -101,7 +103,7 @@
     const trend = rows.filter(row => row.ts > start && row.ts <= end);
     const counts = {normal:0, anomaly:0, unscored:0};
     for (const row of trend) counts[outcome(row)]++;
-    return {model:{threshold, model_version:"gateway_anomaly_v1"}, counts, window:{start, end},
+    return {model:{threshold, model_version:"gateway_anomaly_v1", lag_minutes:10, minimum_bucket_samples:2}, counts, window:{start, end},
       trend:filter ? [...trend].reverse() : [],
       results:rows.filter(row => !query.has("outcome") || outcome(row) === query.get("outcome")).slice(0,100)};
   }
@@ -120,22 +122,43 @@
         node.state.pump = false;
         log(node.id, "pump", false);
       }
-      const ai = scores.filter(row => row.node === node.id).at(-1);
+      const ai = scores.findLast(row => row.node === node.id);
+      if (node.online) {
+        const ts = Date.now();
+        node.reading = {...demo.readings(node.index, (ts - now) / minute), ts};
+        if (node.index === 1) Object.assign(node.reading, {soil:32, forecast:29});
+      }
       const {id, position, online, reading, state, health} = node;
       return {id, position, online, reading, state, health, ai};
     });
     return {nodes:list, mqtt:true, coreiot:true, gardenLimits, timedPumpMaxSeconds:60};
   }
 
+  function positionConflict(position, except) {
+    const {zone, bed, slot} = position;
+    const zoneKey = name => name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
+    if ([...nodes.values()].some(node => node.id !== except &&
+        zoneKey(node.position.zone) === zoneKey(zone) &&
+        node.position.bed === bed && node.position.slot === slot)) {
+      return demo.failure("Ô này đã có chậu.");
+    }
+  }
+
+  function alerts(node) {
+    return scores.filter(row => row.anomaly && (!node || row.node === node))
+      .sort((a, b) => b.ts - a.ts);
+  }
+
   function nodeAction(node, action, query, method, body) {
     if (!node) return demo.failure("Chậu không còn trong bản xem thử.");
     if (method === "GET" && action === "history") {
       const {start, end} = range(query, 30);
-      const samples = readings(start, end, node);
+      const bucket = end - start > 360 * minute ? Math.max(minute, Math.ceil((end - start) / 420)) : 0;
+      const samples = readings(start, end, node, bucket);
       if (query.get("format") === "csv") return csv(node.id + "-lich-su.csv",
         ["time_utc","temperature_c","air_rh_pct","soil_pct","forecast_pct"],
         samples.map(row => [new Date(row.ts).toISOString(),row.temperature,row.humidity,row.soil,row.forecast]));
-      return {samples, start, end, bucket:0, alerts:[]};
+      return {samples, start, end, bucket, alerts:alerts(node.id)};
     }
     if (method === "GET" && action === "settings") {
       return {revision:String(node.revision), settings:node.settings, pending:node.status};
@@ -152,6 +175,8 @@
       node.status = {status:"applied"};
       log(node.id, "mode", node.state.mode);
     } else if (action === "position") {
+      const conflict = positionConflict(body, node.id);
+      if (conflict) return conflict;
       node.position = body;
     } else if (action === "manage") {
       if (body.operation === "read") return {settings:{network:node.network}};
@@ -166,6 +191,7 @@
       log(node.id,"ota",{ota_state:"UPDATED"});
       return {verified:true, message:"Đã thử cập nhật lên 2.0.0 trong phiên xem thử."};
     } else if (action === "detach" || action === "reset") {
+      archived.set(node.id, {...node, online:false});
       nodes.delete(node.id);
     } else if (action === "resume") {
       node.state.aiPaused = false;
@@ -176,13 +202,16 @@
   }
 
   demo.handle = ([route, target, action], query, method, body) => {
-    if (route === "nodes" && target) return nodeAction(nodes.get(target), action, query, method, body);
+    if (route === "nodes" && target) {
+      const node = nodes.get(target) || (method === "GET" && action === "history" ? archived.get(target) : null);
+      return nodeAction(node, action, query, method, body);
+    }
     if (method === "GET") {
       if (route === "nodes") return snapshot();
       if (route === "activity") return activity();
       if (route === "analysis" && target && action) {
         const result = scores.find(row => row.node === target && row.ts === Number(action));
-        const node = nodes.get(target);
+        const node = nodes.get(target) || archived.get(target);
         if (!result || !node) return demo.failure("Không tìm thấy lần phân tích mẫu.");
         const windows = [20, 10].map(offset => {
           const start = result.ts - offset * minute;
@@ -193,13 +222,13 @@
         return {result, windows};
       }
       if (route === "analysis") return analysis(query);
-      if (route === "alerts") return {alerts:scores.filter(row => row.anomaly && (!query.has("node") || query.get("node") === row.node))};
+      if (route === "alerts") return {alerts:alerts(query.get("node"))};
       if (route === "connections") return connections;
       if (route === "pairing") return {nodes:nodes.has(availableBoard) ? [] : [availableBoard]};
       if (route === "ota" && target === "coreiot") return {title:"SmartPlant OTA Demo", version:"2.0.0", checksum:"demo"};
       if (route === "history") {
         const {start,end} = range(query,30);
-        const summaries = Array.from(nodes.values()).flatMap(node => {
+        const summaries = [...nodes.values(), ...archived.values()].flatMap(node => {
           const rows = readings(start,end,node);
           return rows.length ? [{node:node.id, samples:rows.length, latest:rows.at(-1).ts,
             lowest_soil:Math.min(...rows.map(row => row.soil)), highest_soil:Math.max(...rows.map(row => row.soil))}] : [];
@@ -219,6 +248,8 @@
     }
     if (method === "POST" && route === "pairing" && target === availableBoard && !nodes.has(target)) {
       if (body.code.trim().toUpperCase() !== pairCode) return demo.failure("Dùng mã xem thử " + pairCode + ".");
+      const conflict = positionConflict(body.position);
+      if (conflict) return conflict;
       addNode(target,3,body.position);
       return {ok:true};
     }

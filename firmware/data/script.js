@@ -293,9 +293,9 @@ function nearestSample(time) {
 
 chart.addEventListener("click", event => {
   if (!chartGeometry) return;
-  const { left, right, end, forecastTime } = chartGeometry;
+  const { left, right, start, end, forecastTime } = chartGeometry;
   const position = Math.max(0, Math.min(1, (event.clientX - chart.getBoundingClientRect().left - left) / (right - left)));
-  const time = sessionStart + position * (end - sessionStart);
+  const time = start + position * (end - start);
   const nearest = chartSamples[nearestSample(time)].time;
   selectedTime = forecastTime && Math.abs(forecastTime - time) < Math.abs(nearest - time) ? Infinity : nearest;
   drawChart();
@@ -327,9 +327,10 @@ function drawChart() {
   const horizon = model.horizonMinutes * secondsPerMinute * millisecondsPerSecond;
   const target = sampleReceivedAt + horizon - model.ageSeconds * millisecondsPerSecond;
   const hasForecast = Number.isFinite(readings.forecast) && Number.isFinite(latest.soil) && target > now;
-  const end = Math.max(hasForecast ? target : latest.time, sessionStart + millisecondsPerSecond);
-  chartGeometry = { left:frame.left, right:frame.right, end, forecastTime:hasForecast ? target : null };
-  const x = t => frame.left + (t - sessionStart) / (end - sessionStart) * (frame.right - frame.left);
+  const start = Math.min(sessionStart, chartSamples[0].time);
+  const end = Math.max(latest.time, hasForecast ? target : start, start + millisecondsPerSecond);
+  chartGeometry = { left:frame.left, right:frame.right, start, end, forecastTime:hasForecast ? target : null };
+  const x = t => frame.left + (t - start) / (end - start) * (frame.right - frame.left);
   const y = pct => frame.bottom - pct / percentScale * (frame.bottom - frame.top);
   const degreeValues = chartSamples.map(sample => sample.temperature).filter(Number.isFinite);
   const minDegree = degreeValues.length ? Math.floor(Math.min(...degreeValues) / 5) * 5 : 0;
@@ -351,13 +352,14 @@ function drawChart() {
     }
   }
   const clock = time => new Date(time).toLocaleTimeString("vi-VN", {
-    hour: "2-digit", minute: "2-digit", ...(end - sessionStart < secondsPerMinute * millisecondsPerSecond ? {second:"2-digit"} : {})
+    hour: "2-digit", minute: "2-digit", ...(end - start < secondsPerMinute * millisecondsPerSecond ? {second:"2-digit"} : {})
   });
-  axisText(frame.left, height - 6, clock(sessionStart), "start");
-  if (end - sessionStart >= 2 * millisecondsPerSecond) axisText(frame.right, height - 6, clock(end), "end");
-  if (hasForecast && x(now) > frame.left + 52 && x(now) < frame.right - 52) {
-    line(x(now), frame.top, x(now), frame.bottom, "#a9b1bc", "3 4");
-    axisText(x(now), height - 6, "Hiện tại", "middle");
+  axisText(frame.left, height - 6, clock(start), "start");
+  if (end - start >= 2 * millisecondsPerSecond) axisText(frame.right, height - 6, clock(end), "end");
+  const presentX = x(latest.time);
+  if (hasForecast && presentX > frame.left + 52 && presentX < frame.right - 52) {
+    line(presentX, frame.top, presentX, frame.bottom, "#a9b1bc", "3 4");
+    axisText(presentX, height - 6, "Hiện tại", "middle");
   }
   const colors = { temperature:"var(--temp)", humidity:"var(--rh)", soil:"var(--soil)", forecast:"var(--ai)" };
   function point(px, py, color) {

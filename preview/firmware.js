@@ -6,21 +6,25 @@
   const defaults = {mode:"manual", sampleSeconds:2, dryThreshold:35, wetThreshold:58,
     waterSeconds:14, soakSeconds:60, manualSeconds:12, singleLed:true, rgbLed:true,
     rgbBrightness:30, colors:{...demo.colors}};
+  const defaultNetwork = {ssid:"SmartPlant Demo", openWifi:false, brokerHost:"192.0.2.20",
+    brokerPort:1883, brokerUser:"smartplant", brokerPasswordSet:false};
   const settings = {
     config:structuredClone(defaults),
     limits:{sampleSeconds:[1,60], manualSeconds:[1,60], waterSeconds:[1,60],
       soakSeconds:[5,3600], dryThreshold:[0,99], wetThreshold:[1,100],
       rgbBrightness:[0,100], brokerPort:[1,65535]},
     networkLengths:{ssid:32, wifiPassword:63, brokerHost:128, brokerUser:64, brokerPassword:128},
-    network:{ssid:"SmartPlant Demo", openWifi:false, brokerHost:"192.0.2.20",
-      brokerPort:1883, brokerUser:"smartplant", brokerPasswordSet:false},
+    network:{...defaultNetwork},
     otaMaxBytes:6553600,
   };
-  const board = {version:"1.0.0", slot:"app0", pumpUntil:0, timed:false, otaStage:"idle", pump:false};
+  const board = {version:"1.0.0", slot:"app0", pumpUntil:0, timed:false, otaStage:"idle", pump:false, setup:false};
   const state = () => {
     const now = Date.now();
-    if (board.timed && now >= board.pumpUntil) board.pump = false;
-    const readings = demo.readings(0, (now - initialTime) / 1800);
+    if (board.timed && now >= board.pumpUntil) {
+      board.pump = false;
+      board.timed = false;
+    }
+    const readings = demo.readings(0, (now - initialTime) / demo.minute);
     return {
       nodeId, version:board.version,
       readings:{...readings, sampleId:Math.floor((now-initialTime)/1000)+1, ageSeconds:0,
@@ -28,7 +32,8 @@
       water:{mode:settings.config.mode, available:true, pump:board.pump, timed:board.timed,
         remaining:board.pump ? Math.max(0, Math.ceil((board.pumpUntil-now)/1000)) : 0,
         waterTrigger:board.pump ? "manual" : "none"},
-      network:{wifi:true, mqtt:true, ssid:settings.network.ssid, lanIp:"192.0.2.10"},
+      network:{wifi:!board.setup, mqtt:!board.setup && Boolean(settings.network.brokerHost),
+        setup:board.setup, ssid:settings.network.ssid, lanIp:board.setup ? "" : "192.0.2.10"},
       hardware:{rgb:settings.config.rgbLed ? settings.config.colors[board.pump ? "pumping" : "healthy"] : "#000000",
         appSlot:board.slot, appConfirmed:true, lcdLine1:"SmartPlant", lcdLine2:nodeId},
       model:{healthy:true, horizonMinutes:60, ageSeconds:0, samples:13, samplesRequired:13},
@@ -36,8 +41,8 @@
     };
   };
   demo.firmwareHistory = Array.from({length:32}, (_, index) => {
-    const elapsed = (index-32) * 2;
-    return {...demo.readings(0, elapsed * 3), time:initialTime + elapsed * demo.minute, gap:false};
+    const offset = index === 31 ? -2_000 : (index - 32) * 2 * demo.minute;
+    return {...demo.readings(0, offset / demo.minute), time:initialTime + offset, gap:false};
   });
   demo.handle = ([route, extra], params, method, value) => {
     if (extra) return;
@@ -56,13 +61,18 @@
     } else if (route === "wifi") {
       settings.network.ssid = value.ssid;
       settings.network.openWifi = value.openWifi;
+      board.setup = false;
     } else if (route === "mqtt") {
       const {brokerHost, brokerPort, brokerUser, brokerPassword, clearBrokerPassword} = value;
       Object.assign(settings.network, {brokerHost, brokerPort, brokerUser,
         brokerPasswordSet:!clearBrokerPassword && (Boolean(brokerPassword) || settings.network.brokerPasswordSet)});
     } else if (route === "factory-reset") {
       settings.config = structuredClone(defaults);
+      settings.network = {...defaultNetwork, ssid:"", brokerHost:"", brokerUser:""};
+      board.setup = true;
+      board.otaStage = "idle";
       board.pump = false;
+      board.timed = false;
     } else if (route === "reboot") {
       board.pump = false;
     } else {

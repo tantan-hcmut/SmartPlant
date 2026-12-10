@@ -65,7 +65,10 @@ def build(destination):
             code = patch(code, 'address.href = "http://" + lanIp + "/";', 'address.removeAttribute("href");')
             code = patch(code, "new XMLHttpRequest()", "new SmartPlantDemo.Upload()")
             code = patch(code, "recordSample(readings, sampleReceivedAt);",
-                         "if (!chartSamples.length) chartSamples.push(...SmartPlantDemo.firmwareHistory);\n"
+                         "if (!chartSamples.length) {\n"
+                         "    chartSamples.push(...SmartPlantDemo.firmwareHistory);\n"
+                         "    lastSampleTime = chartSamples.at(-1).time;\n"
+                         "  }\n"
                          "  recordSample(readings, sampleReceivedAt);")
         else:
             code = patch(code, 'location.assign("/api/', 'SmartPlantDemo.download("/api/', 2)
