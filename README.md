@@ -23,9 +23,9 @@ flowchart LR
 
 ### Toàn vườn trên Core IoT
 
-![Toàn vườn trên Core IoT với nút tưới, biểu đồ độ ẩm đất và danh sách chậu](docs/images/coreiot-toan-vuon.jpg)
+![Toàn vườn trong Core IoT quản trị với nút Tưới nhiều chậu, Dừng tưới nhiều chậu và biểu đồ độ ẩm đất](docs/images/coreiot-toan-vuon.jpg)
 
-[Xem biểu đồ lịch sử 7 ngày trên Core IoT](docs/images/coreiot-lich-su.jpg)
+[Xem các biểu đồ ở tab Lịch sử của dashboard quản trị](docs/images/coreiot-lich-su.jpg)
 
 ### Gateway cục bộ
 
