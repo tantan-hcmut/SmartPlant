@@ -25,6 +25,8 @@ flowchart LR
 
 ![Toàn vườn trong Core IoT quản trị với nút Tưới nhiều chậu, Dừng tưới nhiều chậu và biểu đồ độ ẩm đất](docs/images/coreiot-toan-vuon.jpg)
 
+Ảnh chụp bản quản trị với số đo mô phỏng từ hai chậu demo.
+
 ### Từng chậu trên Core IoT
 
 ![Dashboard quản trị Từng chậu với nút Điều khiển bơm, Cấu hình và biểu đồ số đo, dự báo](docs/images/coreiot-tung-chau.jpg)
