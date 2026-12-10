@@ -2,6 +2,10 @@
 
 [**Xem dashboard**](https://app.coreiot.io/dashboard/2e43b9c0-f189-11f1-8f3c-9d5fb269b645?publicId=35c64590-d5fb-11f1-9298-f795494fee72) · [**Tải mã nguồn để build**](https://github.com/tantan-hcmut/SmartPlant/releases/download/ota-demo-v1/SmartPlant-source.zip)
 
+[**Xem thử Firmware**](https://tantan-hcmut.github.io/SmartPlant/firmware/) · [**Xem thử Gateway**](https://tantan-hcmut.github.io/SmartPlant/gateway/)
+
+Hai bản xem thử dùng dữ liệu mẫu. Có thể chuyển tab, chọn bộ lọc và mở các hộp thoại điều khiển ngay trong trình duyệt.
+
 SmartPlant quản lý tưới theo chậu. YOLO UNO đọc DHT20 và đầu dò đất, chạy dự báo TinyML và điều khiển bơm. Gateway nhận số đo qua MQTT, lưu lịch sử vào SQLite, phát hiện bất thường và đồng bộ với Core IoT.
 
 ## Kiến trúc
@@ -19,11 +23,17 @@ flowchart LR
 
 ### Toàn vườn trên Core IoT
 
-![Tổng quan Toàn vườn trên Core IoT với số đo và trạng thái tưới](docs/images/coreiot-toan-vuon.jpg)
+![Toàn vườn trên Core IoT với nút tưới, biểu đồ độ ẩm đất và danh sách chậu](docs/images/coreiot-toan-vuon.jpg)
+
+[Xem biểu đồ lịch sử 7 ngày trên Core IoT](docs/images/coreiot-lich-su.jpg)
 
 ### Gateway cục bộ
 
 ![Tổng quan Gateway với sơ đồ khu trồng, trạng thái chậu và số đo](docs/images/gateway-tong-quan.jpg)
+
+### Firmware trên YOLO UNO
+
+![Giao diện firmware với nhiệt độ, độ ẩm, dự báo và biểu đồ trong phiên](docs/images/firmware-tong-quan.jpg)
 
 ## Cài và chạy
 
