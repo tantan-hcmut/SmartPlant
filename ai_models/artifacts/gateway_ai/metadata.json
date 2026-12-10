@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "model_version": "gateway_anomaly_v3",
+  "model_version": "gateway_anomaly_v1",
   "model_type": "MinCovDet",
   "model_sha256": "213718af88f2015a3ba1b515a8ac262325137329bd61f5f1c0ecdb3bcff9a72c",
   "dataset": [

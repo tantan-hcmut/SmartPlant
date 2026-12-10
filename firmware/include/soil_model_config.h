@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Inference contract shipped with soil_forecast_v5.
+// Inference contract shipped with soil_forecast_v1.
 namespace soil_model {
 inline constexpr uint32_t kStepMinutes = 10;
 inline constexpr uint32_t kQuietHistoryMinutes = 120;

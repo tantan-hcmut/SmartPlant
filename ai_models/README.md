@@ -7,19 +7,19 @@
 
 ## Huấn luyện
 
-Từ thư mục gốc, dùng Python 3.12 x64.
+Từ thư mục gốc, dùng Python 3.12 x64. Trên Windows, nên tạo môi trường ảo ở đường dẫn ngắn, ví dụ `C:\sp-ai`, để tránh lỗi độ dài đường dẫn khi cài TensorFlow. Nếu chọn thư mục khác, thay đường dẫn Python trong hai lệnh dưới.
 
 ```powershell
-py -3.12 -m venv .\ai_models\.venv
-.\ai_models\.venv\Scripts\python.exe -B -m pip install -r .\ai_models\requirements.txt
-.\ai_models\.venv\Scripts\python.exe -B -m ai_models.train
+py -3.12 -m venv C:\sp-ai
+C:\sp-ai\Scripts\python.exe -B -m pip install -r .\ai_models\requirements.txt
+C:\sp-ai\Scripts\python.exe -B -m ai_models.train
 ```
 
 Dùng `--model tinyml` hoặc `--model gateway_ai` để huấn luyện riêng. Pipeline tải và kiểm tra SHA-256 của [dataset](datasets/README.md), đánh giá model rồi xuất kết quả vào `ai_models/artifacts/` khi đạt tiêu chí.
 
 ## Tích hợp và đánh giá
 
-1. Chép `artifacts/tinyml/soil_model_data.h` vào `firmware/include/`, rồi build theo [hướng dẫn firmware](../firmware/README.md).
+1. Firmware đã có [`soil_model_data.h`](../firmware/include/soil_model_data.h) và build được với model đi kèm. Khi huấn luyện lại, dùng header mới ở `ai_models/artifacts/tinyml/soil_model_data.h`. Bạn cũng có thể tải header từ [release TinyML v1](https://github.com/tantan-hcmut/SmartPlant/releases/tag/tinyml-v1). Chép header mới vào `firmware/include/` rồi build theo [hướng dẫn firmware](../firmware/README.md).
 2. Chép `gateway_anomaly.joblib` và `metadata.json` từ `artifacts/gateway_ai/` vào `gateway/model/`, rồi khởi động lại [Gateway](../gateway/README.md).
 3. Đọc [chỉ số TinyML](artifacts/tinyml/metrics.json) và [chỉ số Gateway](artifacts/gateway_ai/metrics.json) để đối chiếu kết quả huấn luyện. Với board thực, đối chiếu dự báo với số đo sau 60 phút trên cùng chậu.
 

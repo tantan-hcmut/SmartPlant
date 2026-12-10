@@ -133,7 +133,7 @@ def train(data_dir: Path, output_dir: Path) -> dict:
     example = training[:1]
     metadata = {
         "schema_version": 2,
-        "model_version": "soil_forecast_v5",
+        "model_version": "soil_forecast_v1",
         "model_type": "HuberRegressor",
         "model_sha256": sha256(content).hexdigest(),
         "dataset": provenance("tinyml"),

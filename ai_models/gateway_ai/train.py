@@ -140,7 +140,7 @@ def train(data_dir: Path, output_dir: Path) -> dict:
     content = buffer.getvalue()
     metadata = {
         "schema_version": SCHEMA_VERSION,
-        "model_version": "gateway_anomaly_v3",
+        "model_version": "gateway_anomaly_v1",
         "model_type": "MinCovDet",
         "model_sha256": sha256(content).hexdigest(),
         "dataset": provenance("gateway_ai"),
