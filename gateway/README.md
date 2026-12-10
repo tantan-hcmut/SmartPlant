@@ -1,10 +1,10 @@
 # SmartPlant Gateway
 
-Gateway quản lý các chậu đã ghép, ghi lịch sử vào SQLite và đồng bộ với Core IoT qua MQTT. Web vận hành nghe trên địa chỉ loopback của PC.
+Gateway nhận dữ liệu từ board qua MQTT, lưu lịch sử vào SQLite và đồng bộ với Core IoT. Web vận hành nghe trên loopback của PC.
 
 ## Cài và chạy
 
-Yêu cầu Python 3.12 x64 và [Mosquitto](../mqtt_broker/README.md). Mở PowerShell trong `gateway`.
+Yêu cầu Python 3.12 x64 và [Mosquitto](../mqtt_broker/README.md) đang chạy. Mở PowerShell trong thư mục `gateway`.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -12,44 +12,29 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -B app.py
 ```
 
-Mở [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Trong **Kết nối → Broker MQTT**, dùng `127.0.0.1:1883` nếu broker chạy cùng PC. Nhập tài khoản đã đặt trên broker. Để đồng bộ cloud, nhập địa chỉ MQTT và token thiết bị tại **Kết nối → Core IoT**.
+Mở [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Trong **Kết nối → Broker MQTT**, nhập máy chủ, cổng và tài khoản đã tạo. Broker cùng PC thường dùng `127.0.0.1:1883`. Trong **Kết nối → Core IoT**, dùng máy chủ MQTT và token của thiết bị Gateway trên tenant.
+
+Gateway dùng `config.toml` hoặc các giá trị trong `config.example.toml` khi chưa có cấu hình. Có thể chỉ định đường dẫn riêng bằng `--config` và `--db`.
 
 ## Quản lý thiết bị
 
-| Việc cần làm | Đường thao tác |
+| Thao tác | Cách thực hiện |
 | --- | --- |
-| Thêm chậu | Nhấn nhanh BOOT trên board có kết nối MQTT. Mở **Thiết bị → Ghép chậu**, chọn board, nhập mã LCD và đặt khu, luống, ô trồng. |
-| Sửa vị trí | Trong **Thiết bị**, bấm **Sửa vị trí** trên dòng chậu. Chọn khu, luống và ô trồng, rồi lưu. |
-| Gỡ chậu | Trong **Thiết bị**, bấm **Gỡ khỏi Gateway** trên dòng chậu. Khi board đang tưới, dừng bơm trước. |
-| Khôi phục board | Trong **Cấu hình → Bảo trì**, chọn **Khôi phục cài đặt gốc** và thiết lập lại từ web board. |
+| Ghép chậu | Nhấn nhanh **BOOT** khi board đã kết nối MQTT. Vào **Thiết bị → Ghép chậu** và nhập mã LCD, khu, luống, ô. |
+| Sửa vị trí | Vào **Thiết bị → Sửa vị trí**, chọn ô còn trống và lưu. |
+| Gỡ ghép | Dừng bơm nếu đang chạy. Trong **Thiết bị**, chọn **Gỡ khỏi Gateway**. Thao tác giữ lịch sử số đo. |
+| Khôi phục board | Vào **Cấu hình → Bảo trì → Khôi phục cài đặt gốc**, sau đó thiết lập lại từ AP. |
 
-Gỡ chậu giải phóng vị trí, bỏ cấu hình chờ và dừng đồng bộ chậu. Gateway gửi lệnh MQTT đã xác thực để board bỏ khóa ghép. Với board ngoại tuyến, Gateway giữ lệnh và gửi khi board kết nối lại. Lịch sử và cấu hình tại chỗ được giữ. Sau khi board nhận lệnh, nhấn nhanh BOOT để lấy mã mới. Thao tác [xóa trên Core IoT](../coreiot/README.md#quản-lý-chậu) xử lý bản ghi cloud.
+**Toàn hệ thống** cho biết vị trí các ô đã gán chậu. Chọn mã chậu để mở số đo và điều khiển. Dùng **Thiết bị → Sửa vị trí** để xem ô trống.
 
-**Tưới** gồm điều khiển bơm, chế độ và ngưỡng tưới. **Cấu hình** của chậu gồm đèn, Wi-Fi, MQTT và bảo trì. Gateway lấy vị trí và cấu hình tưới, đèn từ dữ liệu đã đồng bộ. Các hộp thoại mạng đọc cấu hình trực tiếp qua IP LAN mà board báo.
+## Tra cứu và sao lưu
 
-## Cấu hình và dữ liệu
+- **Lịch sử** hỗ trợ lọc theo chậu, thời gian và sự kiện. CSV số đo xuất mẫu gốc, kể cả khi đồ thị đang tổng hợp theo khoảng thời gian.
+- **Phân tích AI** hiển thị lần chấm gần nhất và nhật ký phân trang. Chọn chậu để xem diễn biến điểm, hoặc chọn **Chi tiết** để đối chiếu hai cửa sổ đo.
+- Để sao lưu, dừng Gateway rồi sao chép SQLite ở `data/smartplant.sqlite3` cùng các tệp `-wal` và `-shm` nếu còn tồn tại. Lưu cấu hình kết nối riêng nếu cần phục hồi trên PC khác.
 
-| Đường dẫn | Công dụng |
-| --- | --- |
-| `config.example.toml` | Mẫu cài đặt cho lần chạy đầu |
-| `config.toml` | Thông tin kết nối của PC, tạo khi lưu trên web |
-| `data/smartplant.sqlite3` | Lịch sử, vị trí chậu, khóa ghép và yêu cầu chờ |
-| `model/` | Model phát hiện bất thường và metadata |
+## OTA và đồng bộ
 
-Dùng `--config` hoặc `--db` để thay đường dẫn. Trước khi khởi tạo lại SQLite, gỡ từng chậu và chờ board nhận lệnh bỏ khóa. Dừng Gateway, sao lưu hoặc di chuyển bộ tệp `smartplant.sqlite3`, `smartplant.sqlite3-wal` và `smartplant.sqlite3-shm` nếu còn tồn tại, rồi khởi động lại. Ghép lại từng chậu bằng mã LCD.
+Chọn tệp `.bin` hoặc gói Core IoT trong **Cập nhật firmware**. Gateway xác minh phiên bản và phân vùng sau khởi động. Trạng thái **Chưa xác minh** yêu cầu đối chiếu trạng thái board trước khi nạp lại.
 
-Trong **Phân tích AI**, chọn kết quả để xem hai cửa sổ đo và nguyên nhân bỏ qua. Trong **Lịch sử**, lọc theo chậu và xuất CSV. [Cập nhật firmware](../ota_demo/README.md)
-
-## Tổ chức và hành vi khi gián đoạn
-
-- `mqtt_service.py` quản lý ghép chậu, phiên lệnh và điều phối dữ liệu. `telemetry.py` kiểm tra số đo và điều kiện cảnh báo đất khô. `anomaly.py` tạo cửa sổ và chạy model. Tự tiếp tục tưới sau khi AI tạm dừng cần hai cửa sổ bình thường liên tiếp và DHT20 hợp lệ.
-- `storage.py` lưu số đo và hàng chờ tải lên trong cùng giao dịch SQLite. `cloud_history.py` chuyển số đo và sự kiện theo lô, giữ thời điểm gốc và đánh dấu đã giao sau khi broker Core IoT xác nhận. Các bản ghi vẫn chờ trong SQLite khi mất kết nối cloud. Luồng gửi lại được tiếp tục khi Gateway nhận trạng thái trực tuyến của chậu.
-- Cấu hình đang chờ mang phiên bản cấu hình lúc người dùng chỉnh. Nếu board sửa cùng lúc, Gateway báo xung đột. Tải lại cấu hình hiện tại trước khi lưu lần nữa. Nếu yêu cầu mới thay thế yêu cầu cũ trước lúc Gateway gửi, chỉ yêu cầu còn hiệu lực được gửi.
-- `maintenance.py` điều phối OTA, `core_ota.py` đọc gói và kiểm tra SHA-256, `node_admin.py` kiểm tra đích LAN và xác nhận phân vùng sau khi khởi động. Với lỗi mất xác nhận lệnh bơm, đọc lại trạng thái hiện tại của chậu trước khi gửi lệnh tiếp theo.
-- Trong `web/`, `script.js` điều phối các màn hình. `firmware-update.js` giữ trạng thái cập nhật riêng. `api.js` và `dialogs.js` cung cấp thao tác HTTP và hộp thoại dùng chung.
-
-Hàng chờ giữ những mẫu Gateway đã nhận. Số đo phát sinh khi board mất kết nối với broker hoặc khi PC đã tắt có thể thiếu trong lịch sử.
-
-## Thời gian chờ OTA
-
-Gateway dành tối đa 180 giây để gửi ảnh và chờ phản hồi HTTP, sau đó chờ thêm tối đa 90 giây để đọc phân vùng sau khởi động. Khi mất phản hồi, Gateway tiếp tục kiểm tra trạng thái của board. Hết thời gian kiểm tra mà chưa rõ kết quả, Gateway báo **Chưa xác minh**. Kiểm tra bản đang chạy trước khi gửi lệnh nạp lại.
+Gateway lưu số đo và sự kiện OTA đã nhận vào SQLite để đồng bộ theo thời điểm gốc. Core IoT hiển thị trạng thái với nguồn **Web board**, **Gateway** hoặc **Core IoT**. Khi kết nối cloud gián đoạn, Gateway gửi tiếp hàng đợi sau khi kết nối lại. [Quy trình OTA](../ota_demo/README.md)
